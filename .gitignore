@@ -1,0 +1,7 @@
+*.jks
+!keystore/.gitkeep
+.gradle/
+build/
+app/build/
+site/
+local.properties
