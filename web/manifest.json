@@ -1,0 +1,16 @@
+{
+  "name": "Chương Thi",
+  "short_name": "Chương Thi",
+  "description": "Đếm ngày yêu, lịch âm dương, chu kỳ, nhắc nhở và nhật ký chung cho hai người.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff7f8",
+  "theme_color": "#8E0F25",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
