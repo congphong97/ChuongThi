@@ -334,7 +334,7 @@ const GIFT={'Lễ Tình nhân (Valentine)':'đặt bàn sớm, chuẩn bị hoa 
 const LS='lichyeu.v1';
 let S={p:null,periods:[],notes:{},rem:{leads:[0,1,7],types:{ev:true,love:true,my:true,period:true},hour:'08:00'},custom:[],wishes:[],plans:[],moods:{},hearts:{},noteBy:{},me:'him',code:null,lastPing:0};
 try{const r=localStorage.getItem(LS);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-let db=null,uid=null,cloud=false,fb=null,fbRef=null;
+let db=null,uid=null,cloud=false,fb=null,fbRef=null,fbLive=false;
 const SHARED=['p','periods','custom','wishes','plans','moods'];
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 async function saveState(fields=SHARED){saveLocal();
@@ -343,7 +343,7 @@ if(cloud)try{await db.collection('data/users/'+uid).doc('state').set({p:S.p,peri
 async function saveNote(k){saveLocal();
 if(fbRef){const r=fbRef.collection('notes').doc(k),h=S.hearts[k]||{};if(S.notes[k]||h.him||h.her)r.set({text:S.notes[k]||'',by:S.noteBy[k]||S.me,hearts:h,at:Date.now()}).catch(()=>{});else r.delete().catch(()=>{})}
 if(!cloud)return;try{const c=db.collection('data/users/'+uid+'/lists/notes');if(S.notes[k])await c.doc(k).set({text:S.notes[k],at:Date.now()});else await c.doc(k).delete()}catch(e){}}
-let tt;function toast(t,x){const T=$('#toast');T.innerHTML=`<b>${esc(t)}</b>${esc(x||'')}`;T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),5000)}
+let tt,tq=[],tOn=false;function toast(t,x){tq.push([t,x]);if(!tOn)nextToast()}function nextToast(){const T=$('#toast'),n=tq.shift();if(!n){tOn=false;T.classList.remove('on');return}tOn=true;T.innerHTML=`<b>${esc(n[0])}</b>${esc(n[1]||'')}`;T.classList.add('on');clearTimeout(tt);tt=setTimeout(nextToast,tq.length?3500:5000)}
 function notifyMe(t,x){toast(t,x);const N=window.ChuongThiNative;if(N&&N.notifyNow)try{N.notifyNow(t,x||'')}catch(e){}}
 const herN=()=>S.p?first(S.p.her.name):'em',himN=()=>S.p?first(S.p.him.name):'anh';
 const whoN=w=>w=='her'?herN():himN();
@@ -487,7 +487,7 @@ function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function renderPair(){const B=$('#pairBox');let h='<h3>Ghép đôi hai máy (Android ↔ iPhone)</h3>';
 if(!canFB()){B.innerHTML=h+`<p class="saved" style="margin:0">Ghép đôi hoạt động trên bản cài đặt: app Android Chương Thi hoặc trang web Chương Thi trên GitHub Pages.</p>`;return}
-if(S.code){h+=`<p style="margin:0 0 8px">Mã ghép đôi: <b style="font:800 26px 'Playfair Display',serif;color:var(--red);letter-spacing:1px">${fmtCode(S.code)}</b></p><p class="saved" style="margin:0 0 10px" id="pairSt">${fbRef?'Đang kết nối…':'Chưa kết nối'}</p>
+if(S.code){h+=`<p style="margin:0 0 8px">Mã ghép đôi: <b style="font:800 26px 'Playfair Display',serif;color:var(--red);letter-spacing:1px">${fmtCode(S.code)}</b></p><p class="saved" style="margin:0 0 10px" id="pairSt">${fbLive?'Đã kết nối · đồng bộ tức thì':fbRef?'Đang kết nối…':'Chưa kết nối'}</p>
 <div class="row"><button id="pairCopy">Sao chép mã</button><button id="pairOut">Ngắt ghép đôi trên máy này</button></div><p class="saved">Máy này là: <b>${S.me=='her'?'Em – '+esc(herN()):'Anh – '+esc(himN())}</b>. Giữ mã này riêng tư: ai có mã đều xem được dữ liệu của hai bạn.</p>`}
 else h+=`<p style="margin:0 0 10px">Tạo mã trên máy này rồi gửi cho người yêu nhập vào máy của họ. Sau đó lịch, kỳ kinh, nhật ký, tâm trạng, điều ước và kế hoạch sẽ đồng bộ tức thì.</p>
 <div class="f2"><label>Máy này là<select id="pMe"><option value="him" ${S.me=='him'?'selected':''}>Anh (bạn nam)</option><option value="her" ${S.me=='her'?'selected':''}>Em (bạn nữ)</option></select></label><label>Đã có mã? Nhập vào đây<input id="pCode" placeholder="ABCDE-FGHJK" autocomplete="off" autocapitalize="characters"></label></div>
@@ -497,7 +497,7 @@ if(!window.ChuongThiNative&&/Android/.test(navigator.userAgent)&&location.hostna
 B.innerHTML=h;
 if(S.code){$('#pairCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(fmtCode(S.code));toast('Đã sao chép mã',fmtCode(S.code))}catch(e){toast('Mã ghép đôi',fmtCode(S.code))}});$('#pairOut').addEventListener('click',unpair)}
 else{$('#pMe').addEventListener('change',e=>{S.me=e.target.value;saveLocal();renderAll()});$('#pNew').addEventListener('click',()=>{if(!S.p){$('#pMsg').textContent='Hãy nhập thông tin hai bạn trước.';return}pairWith(genCode(),true)});$('#pJoin').addEventListener('click',()=>{const c=normCode($('#pCode').value);if(c.length!=10){$('#pMsg').textContent='Mã gồm 10 ký tự, ví dụ ABCDE-FGHJK.';return}S.me=$('#pMe').value;pairWith(c,false,$('#pMsg'))})}}
-let unsubs=[];function stopFB(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];fbRef=null}
+let unsubs=[];function stopFB(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];fbRef=null;fbLive=false}
 function unpair(){stopFB();S.code=null;saveLocal();renderAll();toast('Đã ngắt ghép đôi','Dữ liệu vẫn còn trên máy này.')}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function fbInit(){if(fb)return fb;const V='10.12.5',U=`https://cdn.jsdelivr.net/npm/firebase@${V}/`;await loadScript(U+'firebase-app-compat.js');await loadScript(U+'firebase-firestore-compat.js');firebase.initializeApp(FBCFG());fb=firebase.firestore();return fb}
@@ -509,12 +509,12 @@ S.code=code;saveLocal();startSync(isNew);$('#ov').classList.remove('on');toast(i
 async function startSync(uploadNotes){if(!S.code||!canFB())return;try{await fbInit()}catch(e){toast('Chưa tải được Firebase','Kiểm tra kết nối mạng.');return}stopFB();fbRef=fb.collection('couples').doc(S.code);const ref=fbRef;
 if(uploadNotes)for(const k in S.notes)saveNote(k);
 let first1=true;
-unsubs.push(ref.onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;const v=sn.data();const st=$('#pairSt');if(st)st.textContent='Đã kết nối · đồng bộ tức thì';if(!v)return;
+unsubs.push(ref.onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;const v=sn.data();fbLive=true;const st=$('#pairSt');if(st)st.textContent='Đã kết nối · đồng bộ tức thì';if(!v)return;
 const oldP=new Set(S.periods),oldMood=JSON.stringify(S.moods[key(today())]||null),other=v.by&&v.by!=S.me;
 for(const f of SHARED)if(v[f]!==undefined&&v[f]!==null)S[f]=v[f];
 if(!first1&&other){const np=(S.periods||[]).filter(x=>!oldP.has(x));if(np.length)notifyMe(herN()+' bắt đầu kỳ kinh','Ngày '+fmt(parse(np[np.length-1]))+'. Chuẩn bị túi chườm, đồ ấm và nhẹ nhàng hơn nhé.');
 const nm=S.moods[key(today())];if(nm&&JSON.stringify(nm)!=oldMood&&MOODS[nm.m])notifyMe(herN()+' đang: '+MOODS[nm.m][0],(nm.t?'“'+nm.t+'” · ':'')+MOODS[nm.m][1])}
-first1=false;saveLocal();renderAll()},()=>{const st=$('#pairSt');if(st)st.textContent='Mất kết nối, đang thử lại…'}));
+first1=false;saveLocal();renderAll()},()=>{fbLive=false;const st=$('#pairSt');if(st)st.textContent='Mất kết nối, đang thử lại…'}));
 let first2=true;
 unsubs.push(ref.collection('notes').onSnapshot(qs=>{let changed=false;for(const ch of qs.docChanges()){const id=ch.doc.id;if(ch.type=='removed'){delete S.notes[id];delete S.hearts[id];changed=true;continue}const d=ch.doc.data();if(d.text)S.notes[id]=d.text;else delete S.notes[id];S.hearts[id]=d.hearts||{};if(d.by)S.noteBy[id]=d.by;changed=true;
 if(!first2&&!ch.doc.metadata.hasPendingWrites&&d.by&&d.by!=S.me&&d.text)notifyMe(whoN(d.by)+' vừa viết nhật ký','Ngày '+fmt(parse(id))+': '+d.text.slice(0,80))}
