@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chương Thi</title>
+<meta name="claude:search" content="Ứng dụng lịch tình yêu cho cặp đôi: đếm ngày yêu nhau, lịch âm dương kèm can chi và giờ hoàng đạo, theo dõi và dự đoán chu kỳ kinh nguyệt của bạn gái, ngày lễ sắp tới. Có gợi ý nên làm gì mỗi ngày theo giai đoạn chu kỳ và cung hoàng đạo, ghi chú từng ngày, xem tử vi và thần số học. Giao diện như tờ lịch bloc đỏ trắng.">
+<meta name="theme-color" content="#8E0F25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chương Thi">
+<link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: dịu dàng, riêng tư, ấm áp
+   IDEA: tờ lịch bloc treo tường Việt Nam — số dương to đỏ, ngày âm, can chi, giờ hoàng đạo
+   PICTURE: bộ đếm ngày yêu khổng lồ trên dải đỏ + tờ lịch của ngày đang chọn
+   COLOUR and TYPE: đỏ lịch bloc chủ đạo, hồng phấn phụ, mận làm nhấn; Playfair cho số, Be Vietnam Pro cho chữ
+   LAYOUT: dải đỏ tràn viền, lưới lịch + tờ lịch cạnh nhau, xếp chồng dưới 600px */
+:root{color-scheme:light dark;--bg:light-dark(#fff7f8,#170c10);--paper:light-dark(#fff,#24141a);--ink:light-dark(#2a1218,#f7e9ec);--mut:light-dark(#7a5961,#c4a3ab);--red:light-dark(#c8102e,#ff5a6e);--redbg:light-dark(#c8102e,#8e0f25);--blush:light-dark(#fde3e8,#3a1b24);--plum:light-dark(#6b1f45,#f1b6d0);--line:light-dark(#f1d3da,#3d2229);--ok:light-dark(#1d7a54,#6fd3a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h2{font:800 clamp(28px,4vw,40px)/1.1 "Playfair Display",serif;margin:0 0 6px;text-wrap:balance}h3{font-size:19px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 20px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--paper);cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);width:100%}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--redbg);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+.names{font:600 clamp(20px,3vw,28px)/1.2 "Playfair Display",serif;margin:0}
+.big{font:800 clamp(88px,16vw,190px)/.95 "Playfair Display",serif;margin:6px 0 0;letter-spacing:-2px}
+.big small{font:600 22px "Be Vietnam Pro";letter-spacing:0;margin-left:8px}
+.ymd{font-size:18px;opacity:.92;margin:8px 0 0}
+.ms{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px}
+.pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;font-size:14px}
+.heart{width:100%;max-width:380px;justify-self:end;filter:drop-shadow(0 18px 30px rgba(0,0,0,.25))}
+.heart path.beat{transform-origin:200px 190px;animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.05)}24%{transform:scale(1)}}
+.ping{background:#fff;color:#8e0f25;border:0;font-weight:700;border-radius:999px;padding:0 22px}
+.pinghint{align-self:center;font-size:14px;opacity:.9}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--plum);color:var(--paper);padding:14px 20px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:30;max-width:min(92vw,460px);transition:transform .35s}
+.toast.on{transform:translate(-50%,0)}.toast b{display:block}
+.pad{padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:600px){.hero .wrap{grid-template-columns:1fr}.heart{justify-self:center;max-width:240px;order:-1}}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--paper);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:500;font-size:15px}
+nav a:hover{background:var(--blush)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+</style>
+<header class="hero band">
+  <div class="wrap">
+    <div>
+      <p class="names" id="hNames">Hai bạn</p>
+      <p class="big" id="hDays">0<small>ngày yêu nhau</small></p>
+      <p class="ymd" id="hYmd">Nhập thông tin để bắt đầu đếm</p>
+      <div class="ms" id="hMs"></div>
+      <div class="row" style="margin-top:18px"><button class="ping" id="pingBtn">Gửi “Nhớ em”</button><span class="pinghint" id="pingHint"></span></div>
+    </div>
+    <svg class="heart" viewBox="0 0 400 380" aria-hidden="true">
+      <defs><radialGradient id="g1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8fa3"/><stop offset=".6" stop-color="#e8344f"/><stop offset="1" stop-color="#8e0f25"/></radialGradient></defs>
+      <ellipse cx="200" cy="356" rx="120" ry="14" fill="rgba(0,0,0,.22)"/>
+      <path class="beat" fill="url(#g1)" d="M200 340C80 260 20 190 20 120 20 60 66 20 120 20c36 0 64 20 80 48 16-28 44-48 80-48 54 0 100 40 100 100 0 70-60 140-180 220z"/>
+      <path d="M92 70c-26 10-40 36-38 62" stroke="#fff" stroke-opacity=".55" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <rect x="128" y="132" width="144" height="120" rx="12" fill="#fff"/><rect x="128" y="132" width="144" height="34" rx="12" fill="#ffd9df"/><rect x="128" y="152" width="144" height="14" fill="#ffd9df"/>
+      <circle cx="160" cy="132" r="6" fill="#8e0f25"/><circle cx="240" cy="132" r="6" fill="#8e0f25"/>
+      <text x="200" y="230" text-anchor="middle" font-family="Playfair Display,serif" font-weight="800" font-size="62" fill="#c8102e" id="hSheet">--</text>
+    </svg>
+  </div>
+</header>
+<nav class="scroll" aria-label="Mục">
+  <a href="#goi-y">Gợi ý hôm nay</a><a href="#lich">Lịch & ghi chú</a><a href="#hai-dua">Điều ước & hẹn hò</a><a href="#co-ay">Cô ấy</a><a href="#anh-ay">Tử vi anh ấy</a><a href="#hop-nhau">Hợp nhau</a><a href="#sap-toi">Sắp tới</a><a href="#cai-dat">Cài đặt</a>
+</nav>
+
+<style>
+.tips{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.tips li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blush);color:var(--plum);white-space:nowrap}
+.tips b{display:block}
+</style>
+<section class="band" id="goi-y"><div class="wrap">
+  <h2>Hôm nay nên làm gì</h2>
+  <p class="sub" id="gSub">Gợi ý tổng hợp từ chu kỳ, tính cách và ngày lễ sắp tới của cô ấy.</p>
+  <div class="card" id="moodBox" style="margin-bottom:16px"></div>
+  <ul class="tips" id="gList"></ul>
+</div></section>
+
+<style>
+#lich{background:var(--blush)}
+.cal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.cal{grid-template-columns:1fr}}
+.calhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.calhead h3{margin:0 auto 0 0;font:800 26px "Playfair Display",serif}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{text-align:center;font-size:13px;color:var(--mut);padding:4px 0;font-weight:600}
+.cell{position:relative;min-height:66px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:5px 6px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.cell .s{font-weight:700;font-size:17px}.cell .l{font-size:13px;color:var(--mut)}.cell .l.m1{color:var(--red);font-weight:600}
+.cell.out{opacity:.38}.cell.today{outline:2px solid var(--red);outline-offset:-2px}.cell.sel{background:var(--plum);color:var(--paper)}.cell.sel .l{color:inherit}
+.cell.p-kinh{background:light-dark(#ffd2da,#5b1a28)}.cell.p-demo{background:light-dark(#f4e6ff,#33204a)}.cell.p-rung{background:light-dark(#e3cfff,#46295f)}
+.cell.sel.p-kinh,.cell.sel.p-demo,.cell.sel.p-rung{background:var(--plum)}
+.dots{position:absolute;top:6px;right:6px;display:flex;gap:3px}.dots i{width:7px;height:7px;border-radius:50%;display:block}
+.d-ev{background:var(--red)}.d-note{background:var(--ok)}.d-love{background:#e0a800}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:12px}.legend span{display:flex;gap:6px;align-items:center}.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+@media(max-width:600px){.cell{min-height:52px;padding:4px}.cell .s{font-size:15px}.cell .l{font-size:11px}}
+.sheet{background:var(--paper);border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 30px light-dark(rgba(140,20,40,.12),rgba(0,0,0,.4))}
+.sheet .top{background:var(--redbg);color:#fff;text-align:center;padding:12px;font-weight:600}
+.sheet .num{text-align:center;font:800 clamp(90px,12vw,130px)/1 "Playfair Display",serif;color:var(--red);margin:12px 0 0}
+.sheet .wd{text-align:center;font-weight:600;font-size:18px}
+.sheet .lun{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px dashed var(--line);margin-top:14px}
+.sheet .lun div{padding:10px;text-align:center;border-right:1px dashed var(--line);font-size:14px;color:var(--mut)}.sheet .lun div:last-child{border:0}
+.sheet .lun b{display:block;font-size:20px;color:var(--ink)}
+.sheet .body{padding:14px 18px 18px;display:grid;gap:12px}
+.hd{display:flex;flex-wrap:wrap;gap:6px}.hd span{font-size:13px;padding:4px 9px;border-radius:8px;background:var(--blush);white-space:nowrap}
+.evs{margin:0;padding-left:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+textarea{min-height:110px;resize:vertical}
+.saved{font-size:13px;color:var(--mut)}
+</style>
+<section class="band" id="lich"><div class="wrap">
+  <h2>Lịch âm dương</h2>
+  <p class="sub">Chạm vào một ngày để xem âm lịch, can chi, giờ hoàng đạo, giai đoạn chu kỳ và viết ghi chú.</p>
+  <div class="cal">
+    <div class="card">
+      <div class="calhead"><h3 id="mTitle">Tháng</h3><button id="mPrev" aria-label="Tháng trước">‹</button><button id="mToday">Hôm nay</button><button id="mNext" aria-label="Tháng sau">›</button></div>
+      <div class="mgrid" id="mGrid"></div>
+      <div class="legend"><span><i style="background:light-dark(#ffd2da,#5b1a28)"></i>Hành kinh</span><span><i style="background:light-dark(#f4e6ff,#33204a)"></i>Dễ thụ thai</span><span><i style="background:light-dark(#e3cfff,#46295f)"></i>Rụng trứng</span><span><i class="d-ev" style="border-radius:50%"></i>Ngày lễ</span><span><i class="d-love" style="border-radius:50%"></i>Kỷ niệm</span><span><i class="d-note" style="border-radius:50%"></i>Có ghi chú</span></div>
+    </div>
+    <div class="sheet" id="sheet"></div>
+  </div>
+</div></section>
+
+<style>
+.moods{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.moods button.on{background:var(--red);border-color:var(--red);color:#fff}
+.lst{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.lst li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:6px}
+.lst li.done span{text-decoration:line-through;color:var(--mut)}.lst input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+.lst small{display:block;color:var(--mut);font-size:13px}.lst a{color:var(--red);word-break:break-all}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.x{min-height:40px;padding:0 12px;font-size:14px}
+</style>
+<section class="band" id="hai-dua"><div class="wrap">
+  <h2>Điều ước & kế hoạch hẹn hò</h2>
+  <p class="sub">Hai bạn cùng thêm, cùng đánh dấu. Khi đã ghép đôi, mọi thay đổi hiện ngay trên máy người kia.</p>
+  <div class="grid2">
+    <div class="card"><h3 id="wishT">Điều ước của em</h3><form class="form" id="wishForm"><div class="addrow"><input id="wishText" placeholder="Một chiếc váy hoa nhí, đi Đà Lạt…" autocomplete="off"><button class="pri" type="submit">Thêm</button></div><input id="wishLink" placeholder="Đường link (không bắt buộc)" autocomplete="off"></form><ul class="lst" id="wishList"></ul></div>
+    <div class="card"><h3>Kế hoạch hẹn hò</h3><form class="form" id="planForm"><div class="addrow"><input id="planText" placeholder="Ăn lẩu nấm, xem phim mới…" autocomplete="off"><button class="pri" type="submit">Thêm</button></div><label>Ngày dự định (không bắt buộc)<input type="date" id="planDate"></label></form><ul class="lst" id="planList"></ul></div>
+  </div>
+</div></section>
+
+<style>
+.phase{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.ring{display:flex;gap:2px;height:28px;border-radius:8px;overflow:hidden}
+.ring i{flex:1;display:block;position:relative}.ring i.now{outline:3px solid var(--ink);outline-offset:-3px;z-index:1}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.warn{font-size:13px;color:var(--mut);border-left:3px solid var(--red);padding-left:10px}
+.plist{display:flex;flex-wrap:wrap;gap:6px}.plist button{min-height:36px;font-size:14px;padding:0 10px}
+</style>
+<section class="band" id="co-ay"><div class="wrap">
+  <h2 id="cTitle">Cô ấy</h2>
+  <p class="sub">Chu kỳ, tính cách theo cung hoàng đạo, con giáp và thần số học — để hiểu và chiều cô ấy đúng lúc.</p>
+  <div class="grid2">
+    <div class="card phase" id="cCycle"></div>
+    <div class="card" id="cPers"></div>
+  </div>
+</div></section>
+
+<style>
+#anh-ay{background:var(--paper);border-block:1px solid var(--line)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.num{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
+.num b{display:block;font:800 40px/1 "Playfair Display",serif;color:var(--red)}.num span{font-size:14px;color:var(--mut)}
+.mean{display:grid;gap:10px}.mean p{margin:0}
+</style>
+<section class="band" id="anh-ay"><div class="wrap">
+  <h2 id="aTitle">Tử vi & thần số học của anh ấy</h2>
+  <p class="sub">Tính từ ngày, giờ sinh dương lịch và họ tên. Mang tính tham khảo, vui là chính.</p>
+  <div class="grid2"><div class="card" id="aTuvi"></div><div class="card" id="aNum"></div></div>
+</div></section>
+
+<section class="band" id="hop-nhau"><div class="wrap">
+  <h2>Hai bạn hợp nhau đến đâu</h2>
+  <p class="sub">Xét con giáp (tam hợp, lục hợp, lục xung), ngũ hành bản mệnh và số chủ đạo.</p>
+  <div class="card" id="hop"></div>
+</div></section>
+
+<style>
+#sap-toi{background:var(--blush)}
+.up{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.up li{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border-radius:12px;padding:10px 14px;border:1px solid var(--line)}
+.up .dt{font-weight:700;white-space:nowrap}.up .dt small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.up .left{font-size:14px;color:var(--red);font-weight:600;white-space:nowrap}
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}.notes button{width:100%;text-align:left;height:auto;padding:10px 14px}
+</style>
+<section class="band" id="sap-toi"><div class="wrap">
+  <h2>Sắp tới</h2>
+  <p class="sub">Ngày lễ dương lịch và âm lịch, sinh nhật, mốc yêu nhau và kỳ kinh dự đoán.</p>
+  <div class="grid2"><ul class="up" id="upList"></ul><div class="card"><h3>Ghi chú gần đây</h3><ul class="notes" id="noteList"></ul></div></div>
+</div></section>
+
+<style>
+.form{display:grid;gap:14px}.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0}legend{font-weight:700;padding:0 6px}
+.ov{position:fixed;inset:0;background:rgba(30,5,12,.55);display:none;place-items:center;padding:16px;z-index:20;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-weight:500;cursor:pointer;background:var(--bg)}
+.chips label:has(input:checked){background:var(--blush);border-color:var(--red);color:var(--plum)}.chips input{width:18px;height:18px;min-height:0;accent-color:var(--red)}
+.cus{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}.cus li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:8px}
+.ov.on{display:grid}.ov .card{max-width:720px;width:100%;max-height:calc(100vh - 32px);overflow:auto}
+</style>
+<section class="band" id="cai-dat"><div class="wrap">
+  <h2>Cài đặt & sao lưu</h2>
+  <p class="sub" id="stStatus">Dữ liệu được lưu riêng cho bạn.</p>
+  <div class="card" id="pairBox" style="margin-bottom:20px"></div>
+  <div class="grid2" style="margin-bottom:20px">
+    <div class="card" id="remBox"></div>
+    <div class="card"><h3>Ngày đặc biệt của riêng hai bạn</h3>
+      <form class="form" id="cusForm"><div class="f2"><label>Tên ngày<input id="cusName" placeholder="Ngày gặp nhau lần đầu" autocomplete="off"></label><label>Ngày (dương lịch)<input type="date" id="cusDate"></label><label>Lặp lại hằng năm theo<select id="cusCal"><option value="duong">Dương lịch</option><option value="am">Âm lịch</option></select></label></div><div><button class="pri" type="submit">Thêm ngày</button></div></form>
+      <ul class="cus" id="cusList"></ul></div>
+  </div>
+  <div class="row"><button class="pri" id="btnEdit">Sửa thông tin hai bạn</button><button id="btnCopy">Sao chép bản sao lưu</button><button id="btnImp">Khôi phục từ bản sao lưu</button></div>
+  <div id="impBox" style="display:none;margin-top:12px" class="form"><textarea id="impText" placeholder="Dán nội dung sao lưu vào đây"></textarea><div><button class="pri" id="impGo">Khôi phục</button></div></div>
+  <p class="saved" style="margin-top:18px">Âm lịch tính theo thuật toán của Hồ Ngọc Đức (thư viện amlich, mã nguồn mở trên GitHub), múi giờ Việt Nam. Dự đoán chu kỳ chỉ để chăm sóc cô ấy, không dùng để tránh thai.</p>
+</div></section>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="card">
+  <h2 id="ovT">Chào hai bạn</h2>
+  <p class="sub">Nhập một lần, ứng dụng sẽ tự đếm ngày yêu, dự đoán chu kỳ và xem tử vi.</p>
+  <form class="form" id="joinForm" style="margin-bottom:16px;display:none"><fieldset><legend>Người yêu đã cài rồi? Nhập mã ghép đôi</legend><div class="f2">
+    <label>Mã ghép đôi<input id="jCode" placeholder="ABCDE-FGHJK" autocomplete="off" autocapitalize="characters"></label>
+    <label>Tôi là<select id="jMe"><option value="her">Em (bạn nữ)</option><option value="him">Anh (bạn nam)</option></select></label></div>
+    <div class="row" style="margin-top:10px"><button class="pri" type="submit">Ghép đôi</button><span class="saved" id="jMsg"></span></div></fieldset></form>
+  <form class="form" id="fm">
+    <fieldset><legend>Bạn nữ</legend><div class="f2">
+      <label>Họ tên<input id="fHerName" required autocomplete="off"></label>
+      <label>Ngày sinh (dương)<input type="date" id="fHerDob" required></label>
+      <label>Giờ sinh<input type="time" id="fHerTob"></label></div></fieldset>
+    <fieldset><legend>Bạn nam</legend><div class="f2">
+      <label>Họ tên<input id="fHimName" required autocomplete="off"></label>
+      <label>Ngày sinh (dương)<input type="date" id="fHimDob" required></label>
+      <label>Giờ sinh<input type="time" id="fHimTob"></label></div></fieldset>
+    <fieldset><legend>Tình yêu & chu kỳ</legend><div class="f2">
+      <label>Ngày bắt đầu yêu<input type="date" id="fLove" required></label>
+      <label>Ngày đầu kỳ kinh gần nhất<input type="date" id="fLast"></label>
+      <label>Chu kỳ (ngày)<input type="number" id="fCyc" min="20" max="45" value="28"></label>
+      <label>Số ngày hành kinh<input type="number" id="fPer" min="2" max="10" value="5"></label></div></fieldset>
+    <div class="row"><button class="pri" type="submit">Lưu và bắt đầu</button><button type="button" id="fCancel">Để sau</button></div>
+  </form>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{if(!k)return null;const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const fmt=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+const WD=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+
+/* ---- Âm lịch: thuật toán Hồ Ngọc Đức ---- */
+const INT=Math.floor,PI=Math.PI,TZ=7;
+function jdFromDate(dd,mm,yy){const a=INT((14-mm)/12),y=yy+4800-a,m=mm+12*a-3;let jd=dd+INT((153*m+2)/5)+365*y+INT(y/4)-INT(y/100)+INT(y/400)-32045;if(jd<2299161)jd=dd+INT((153*m+2)/5)+365*y+INT(y/4)-32083;return jd}
+function newMoon(k){const T=k/1236.85,T2=T*T,T3=T2*T,dr=PI/180,s=Math.sin;let J=2415020.75933+29.53058868*k+0.0001178*T2-0.000000155*T3;J+=0.00033*s((166.56+132.87*T-0.009173*T2)*dr);const M=359.2242+29.10535608*k-0.0000333*T2-0.00000347*T3,Mp=306.0253+385.81691806*k+0.0107306*T2+0.00001236*T3,F=21.2964+390.67050646*k-0.0016528*T2-0.00000239*T3;let C=(0.1734-0.000393*T)*s(M*dr)+0.0021*s(2*dr*M);C=C-0.4068*s(Mp*dr)+0.0161*s(dr*2*Mp);C-=0.0004*s(dr*3*Mp);C=C+0.0104*s(dr*2*F)-0.0051*s(dr*(M+Mp));C=C-0.0074*s(dr*(M-Mp))+0.0004*s(dr*(2*F+M));C=C-0.0004*s(dr*(2*F-M))-0.0006*s(dr*(2*F+Mp));C=C+0.0010*s(dr*(2*F-Mp))+0.0005*s(dr*(2*Mp+M));const dt=T<-11?0.001+0.000839*T+0.0002261*T2-0.00000845*T3-0.000000081*T*T3:-0.000278+0.000265*T+0.000262*T2;return J+C-dt}
+function sunLong(j){const T=(j-2451545.0)/36525,T2=T*T,dr=PI/180,M=357.52910+35999.05030*T-0.0001559*T2-0.00000048*T*T2,L0=280.46645+36000.76983*T+0.0003032*T2;let DL=(1.914600-0.004817*T-0.000014*T2)*Math.sin(dr*M);DL+=(0.019993-0.000101*T)*Math.sin(dr*2*M)+0.000290*Math.sin(dr*3*M);let L=(L0+DL)*dr;L-=PI*2*INT(L/(PI*2));return L}
+const getSL=(d)=>INT(sunLong(d-0.5-TZ/24)/PI*6);
+const getNM=k=>INT(newMoon(k)+0.5+TZ/24);
+function month11(yy){const off=jdFromDate(31,12,yy)-2415021,k=INT(off/29.530588853);let nm=getNM(k);if(getSL(nm)>=9)nm=getNM(k-1);return nm}
+function leapOff(a11){const k=INT((a11-2415021.076998695)/29.530588853+0.5);let last=0,i=1,arc=getSL(getNM(k+i));do{last=arc;i++;arc=getSL(getNM(k+i))}while(arc!=last&&i<14);return i-1}
+const LC={};
+function lunar(d){const kk=key(d);if(LC[kk])return LC[kk];const dd=d.getDate(),mm=d.getMonth()+1,yy=d.getFullYear(),dn=jdFromDate(dd,mm,yy),k=INT((dn-2415021.076998695)/29.530588853);let ms=getNM(k+1);if(ms>dn)ms=getNM(k);let a11=month11(yy),b11=a11,ly;if(a11>=ms){ly=yy;a11=month11(yy-1)}else{ly=yy+1;b11=month11(yy+1)}const ld=dn-ms+1,df=INT((ms-a11)/29);let leap=0,lm=df+11;if(b11-a11>365){const lo=leapOff(a11);if(df>=lo){lm=df+10;if(df==lo)leap=1}}if(lm>12)lm-=12;if(lm>=11&&df<4)ly-=1;return LC[kk]={d:ld,m:lm,y:ly,leap,jd:dn}}
+const CAN=['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'],CHI=['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+const dayCC=jd=>CAN[(jd+9)%10]+' '+CHI[(jd+1)%12];
+const monCC=(m,y)=>CAN[(y*12+m+3)%10]+' '+CHI[(m+1)%12];
+const yearCC=y=>CAN[(y+6)%10]+' '+CHI[(y+8)%12];
+const GHD=['110100101100','001101001011','110011010010','101100110100','001011001101','010010110011'];
+const chiHour=i=>pad((23+2*i)%24)+'–'+pad((1+2*i)%24)+'h';
+const gioHD=jd=>{const p=GHD[((jd+1)%12)%6],r=[];for(let i=0;i<12;i++)if(p[i]=='1')r.push(i);return r};
+const NAPAM=['Hải Trung Kim','Lư Trung Hỏa','Đại Lâm Mộc','Lộ Bàng Thổ','Kiếm Phong Kim','Sơn Đầu Hỏa','Giản Hạ Thủy','Thành Đầu Thổ','Bạch Lạp Kim','Dương Liễu Mộc','Tuyền Trung Thủy','Ốc Thượng Thổ','Tích Lịch Hỏa','Tùng Bách Mộc','Trường Lưu Thủy','Sa Trung Kim','Sơn Hạ Hỏa','Bình Địa Mộc','Bích Thượng Thổ','Kim Bạch Kim','Phú Đăng Hỏa','Thiên Hà Thủy','Đại Trạch Thổ','Thoa Xuyến Kim','Tang Đố Mộc','Đại Khê Thủy','Sa Trung Thổ','Thiên Thượng Hỏa','Thạch Lựu Mộc','Đại Hải Thủy'];
+const napam=ly=>NAPAM[INT((((ly-4)%60)+60)%60/2)];
+const hanh=ly=>napam(ly).split(' ').pop();
+
+/* ---- Dữ liệu diễn giải ---- */
+const ZOD=[[1,20,'Bảo Bình'],[2,19,'Song Ngư'],[3,21,'Bạch Dương'],[4,20,'Kim Ngưu'],[5,21,'Song Tử'],[6,22,'Cự Giải'],[7,23,'Sư Tử'],[8,23,'Xử Nữ'],[9,23,'Thiên Bình'],[10,24,'Bọ Cạp'],[11,23,'Nhân Mã'],[12,22,'Ma Kết']];
+const zodiac=d=>{const m=d.getMonth()+1,dd=d.getDate();let r='Ma Kết';for(const z of ZOD)if(m>z[0]||(m==z[0]&&dd>=z[1]))r=z[2];return r};
+const ZT={
+'Bạch Dương':{t:'Thẳng thắn, nhiệt tình, nóng nảy nhưng mau nguôi; thích được dẫn dắt bằng hành động.',l:'Rủ đi trải nghiệm mới, bất ngờ nhỏ, đừng để cô ấy chờ lâu.',g:'Vé trải nghiệm, đồ thể thao, son màu nổi',a:'Lề mề, do dự, cằn nhằn'},
+'Kim Ngưu':{t:'Điềm tĩnh, chung thủy, thích sự ổn định và cảm giác dễ chịu; hơi bướng.',l:'Ăn ngon, ôm ấp, quan tâm đều đặn hơn là ồn ào.',g:'Nước hoa, đồ ăn ngon, đồ dùng chất lượng',a:'Thay đổi kế hoạch phút chót, hối thúc'},
+'Song Tử':{t:'Hoạt bát, tò mò, nói chuyện duyên, dễ chán nếu nhàm.',l:'Trò chuyện nhiều, chơi trò mới, nhắn tin hài hước.',g:'Sách, tai nghe, workshop',a:'Im lặng lạnh lùng, lặp lại một kiểu hẹn'},
+'Cự Giải':{t:'Tình cảm, nhạy cảm, gắn bó gia đình, cần cảm giác an toàn.',l:'Hỏi han, nhớ chi tiết nhỏ, nấu ăn ở nhà, quý gia đình cô ấy.',g:'Album ảnh, đồ handmade, chăn gối ấm',a:'Đùa cợt cảm xúc, so sánh với người khác'},
+'Sư Tử':{t:'Tự tin, hào phóng, thích được khen và được chú ý.',l:'Khen chân thành trước mặt người khác, hẹn hò sang một chút.',g:'Trang sức, đồ hiệu nhỏ, bó hoa lớn',a:'Phớt lờ, chê trước đám đông'},
+'Xử Nữ':{t:'Tỉ mỉ, chu đáo, thực tế, hay lo và hay tự đòi hỏi cao.',l:'Giúp việc cụ thể, đúng giờ, gọn gàng, lắng nghe lo lắng.',g:'Sổ đẹp, đồ chăm sóc da, đồ tiện dụng',a:'Bừa bộn, hứa không làm'},
+'Thiên Bình':{t:'Nhẹ nhàng, yêu cái đẹp, ghét xung đột, đôi khi phân vân.',l:'Không gian đẹp, ăn mặc chỉn chu, chủ động quyết định giúp.',g:'Hoa, nước hoa, váy áo',a:'Cãi to, nơi ồn ào'},
+'Bọ Cạp':{t:'Sâu sắc, bí ẩn, yêu hết lòng, rất ghét sự giả dối.',l:'Thành thật tuyệt đối, dành thời gian riêng tư, trò chuyện sâu.',g:'Đồ đôi, quà mang ý nghĩa riêng',a:'Giấu giếm, mập mờ với người khác'},
+'Nhân Mã':{t:'Phóng khoáng, lạc quan, mê du lịch, cần tự do.',l:'Đi đâu đó mới, cùng học thứ mới, không kiểm soát.',g:'Balo, vé du lịch, máy ảnh',a:'Ghen tuông, gò bó'},
+'Ma Kết':{t:'Chín chắn, chăm chỉ, có trách nhiệm, ít bộc lộ cảm xúc.',l:'Ủng hộ mục tiêu của cô ấy, đáng tin cậy, kế hoạch rõ ràng.',g:'Đồng hồ, túi công sở, khóa học',a:'Hời hợt, tiêu xài thiếu tính toán'},
+'Bảo Bình':{t:'Độc lập, sáng tạo, khác biệt, coi trọng tình bạn trong tình yêu.',l:'Tôn trọng không gian riêng, cùng làm điều lạ, trò chuyện ý tưởng.',g:'Đồ công nghệ, vé triển lãm',a:'Áp đặt, sến quá đà'},
+'Song Ngư':{t:'Mơ mộng, giàu cảm xúc, dễ đồng cảm, cần được vỗ về.',l:'Lời nói ngọt, thư tay, nhạc, phim lãng mạn.',g:'Thư tay, hộp nhạc, nến thơm',a:'Nói nặng lời, thực dụng lạnh lùng'}};
+const CG={'Tý':'nhanh nhạy, khéo léo, biết vun vén','Sửu':'chăm chỉ, kiên nhẫn, đáng tin','Dần':'mạnh mẽ, quyết đoán, thích dẫn đầu','Mão':'hiền hòa, tinh tế, khéo giao tiếp','Thìn':'tham vọng, tự tin, có sức hút','Tỵ':'sâu sắc, khôn ngoan, kín đáo','Ngọ':'năng động, phóng khoáng, nhiệt huyết','Mùi':'hiền lành, giàu tình cảm, có óc thẩm mỹ','Thân':'thông minh, linh hoạt, hài hước','Dậu':'chỉn chu, thẳng thắn, cầu toàn','Tuất':'trung thành, chính trực, che chở người thân','Hợi':'chân thành, rộng lượng, sống vì người khác'};
+const NUM={1:'Lãnh đạo, độc lập, quyết đoán; cần học cách lắng nghe.',2:'Tinh tế, hòa giải, giàu trực giác; dễ tổn thương.',3:'Sáng tạo, vui vẻ, giỏi diễn đạt; dễ phân tán.',4:'Thực tế, kỷ luật, xây nền tảng vững; đôi khi cứng nhắc.',5:'Tự do, thích trải nghiệm, linh hoạt; cần tránh nóng vội.',6:'Trách nhiệm, yêu thương, chăm lo gia đình; hay ôm việc.',7:'Sâu sắc, thích tìm hiểu, nội tâm; cần mở lòng hơn.',8:'Tham vọng, quản lý tài chính giỏi, bản lĩnh; tránh thực dụng.',9:'Nhân ái, lý tưởng, bao dung; cần biết buông bỏ.',11:'Số bậc thầy: trực giác mạnh, truyền cảm hứng; dễ căng thẳng.',22:'Số bậc thầy: biến ước mơ lớn thành hiện thực; áp lực cao.',33:'Số bậc thầy: yêu thương, chữa lành, cống hiến.'};
+const PY={1:'Năm khởi đầu mới, gieo hạt.',2:'Năm hợp tác, kiên nhẫn, vun đắp quan hệ.',3:'Năm sáng tạo, giao tiếp, vui vẻ.',4:'Năm làm việc chăm chỉ, xây nền.',5:'Năm thay đổi, di chuyển, cơ hội mới.',6:'Năm gia đình, trách nhiệm, tình yêu.',7:'Năm chiêm nghiệm, học hỏi, chậm lại.',8:'Năm thu hoạch, tài chính, sự nghiệp.',9:'Năm kết thúc chu kỳ, buông bỏ cái cũ.'};
+const PH={
+kinh:{n:'Đang hành kinh',c:'#e8344f',d:'Cơ thể mệt, có thể đau bụng, dễ lạnh, cần nghỉ ngơi.',t:['Chuẩn bị túi chườm ấm hoặc nước gừng, trà ấm','Hỏi cô ấy có cần mua băng vệ sinh hay thuốc giảm đau quen dùng không','Hẹn ở nhà xem phim, gọi đồ ăn ấm, nhận làm việc nặng'],a:'Tránh rủ đi bơi, leo núi, đồ uống đá; đừng trêu "đến tháng nên khó tính".'},
+nang:{n:'Giai đoạn nang trứng',c:'#f0a030',d:'Năng lượng tăng dần, tâm trạng tươi, thích điều mới.',t:['Rủ thử quán mới hoặc một chuyến đi ngắn','Cùng tập thể dục, đạp xe, đi bộ','Lên kế hoạch chung cho tháng tới'],a:'Đừng phí giai đoạn này bằng những buổi hẹn nhàm chán.'},
+demo:{n:'Thời điểm dễ thụ thai',c:'#a463d8',d:'Tự tin, rạng rỡ, thích được chú ý và khen ngợi.',t:['Hẹn hò lãng mạn, ăn tối có nến','Khen ngoại hình cụ thể và chân thành','Chụp cho cô ấy những tấm ảnh đẹp'],a:'Nếu chưa muốn có em bé, đừng dựa vào lịch này để tránh thai.'},
+rung:{n:'Ngày rụng trứng (dự đoán)',c:'#7d3fc0',d:'Đỉnh năng lượng và sức hút trong chu kỳ.',t:['Buổi hẹn đặc biệt, đi chơi nơi đẹp','Dành trọn sự chú ý, cất điện thoại'],a:'Lịch chỉ là ước tính, không dùng để tránh thai.'},
+hoang:{n:'Giai đoạn hoàng thể',c:'#e07a8f',d:'Dịu lại, thích ở nhà, cần sự ấm áp và ổn định.',t:['Nấu ăn cùng nhau, đi dạo nhẹ buổi tối','Hỏi han nhiều hơn về công việc của cô ấy','Kiên nhẫn hơn một chút nếu cô ấy dễ mệt'],a:'Tránh lịch dày đặc, tiệc tùng muộn.'},
+pms:{n:'Tiền kinh nguyệt',c:'#c8102e',d:'Dễ nhạy cảm, mệt, đầy bụng, thèm đồ ngọt.',t:['Mua sẵn chocolate hoặc món ngọt cô ấy thích','Lắng nghe nhiều hơn nói, đừng vội giải thích','Nhận phần việc nhà, nhắn tin hỏi han giữa ngày'],a:'Tránh chủ đề căng thẳng, đừng phản ứng với lời nói lúc cô ấy mệt.'}};
+const IDEAS=['Viết một tờ giấy nhắn nhỏ để vào túi xách cô ấy','Gửi một bài hát làm bạn nhớ đến cô ấy','Mua món ăn vặt cô ấy thích mà không cần dịp','Cùng xem lại ảnh cũ của hai đứa','Gọi video 5 phút chỉ để nói nhớ','Đón cô ấy tan làm bất ngờ','Lên danh sách 10 điều bạn thích ở cô ấy','Rủ đi chợ rồi nấu một bữa cùng nhau','Đặt lịch hẹn cuối tuần, để cô ấy chọn chỗ','Hỏi cô ấy: "Hôm nay điều gì làm em vui nhất?"','Đọc chung một cuốn sách, mỗi tối một chương','Đi dạo không mang điện thoại','Học nấu món cô ấy thích','Ghé tiệm hoa mua một bông thôi','Massage vai cho cô ấy 10 phút','Lên kế hoạch cho chuyến đi tiếp theo','Kể cho cô ấy một chuyện bạn chưa từng kể','Chụp ảnh đôi ở một góc mới','Hỏi về ước mơ của cô ấy năm tới','Dọn dẹp phòng giúp cô ấy'];
+const SOLAR={'01-01':'Tết Dương lịch','02-14':'Lễ Tình nhân (Valentine)','03-08':'Quốc tế Phụ nữ','03-14':'Valentine Trắng','04-30':'Giải phóng miền Nam','05-01':'Quốc tế Lao động','06-01':'Quốc tế Thiếu nhi','09-02':'Quốc khánh','10-20':'Phụ nữ Việt Nam','11-20':'Nhà giáo Việt Nam','12-24':'Đêm Giáng sinh','12-25':'Giáng sinh'};
+const LUNAR={'1-1':'Tết Nguyên đán','1-2':'Mùng 2 Tết','1-3':'Mùng 3 Tết','1-15':'Rằm tháng Giêng','3-3':'Tết Hàn thực','3-10':'Giỗ Tổ Hùng Vương','4-15':'Lễ Phật đản','5-5':'Tết Đoan ngọ','7-7':'Thất tịch – ngày Ngưu Lang Chức Nữ','7-15':'Lễ Vu lan','8-15':'Tết Trung thu','12-23':'Ông Công ông Táo'};
+const GIFT={'Lễ Tình nhân (Valentine)':'đặt bàn sớm, chuẩn bị hoa và chocolate','Quốc tế Phụ nữ':'hoa và một món quà nhỏ kèm thiệp','Phụ nữ Việt Nam':'hoa, thiệp viết tay, bữa tối','Valentine Trắng':'đáp lễ bằng quà màu trắng, kẹo','Thất tịch – ngày Ngưu Lang Chức Nữ':'hẹn hò lãng mạn, ăn chè đậu đỏ cầu duyên','Giáng sinh':'quà Noel, đi xem phố trang trí','Đêm Giáng sinh':'hẹn đi dạo phố đêm','Tết Trung thu':'hộp bánh trung thu, rủ đi rước đèn','Tết Nguyên đán':'quà biếu gia đình cô ấy, lì xì','Sinh nhật':'quà theo sở thích, bánh và lời chúc viết tay'};
+
+/* ---- Trạng thái & lưu trữ ---- */
+const LS='lichyeu.v1';
+let S={p:null,periods:[],notes:{},rem:{leads:[0,1,7],types:{ev:true,love:true,my:true,period:true},hour:'08:00'},custom:[],wishes:[],plans:[],moods:{},hearts:{},noteBy:{},me:'him',code:null,lastPing:0};
+try{const r=localStorage.getItem(LS);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+let db=null,uid=null,cloud=false,fb=null,fbRef=null;
+const SHARED=['p','periods','custom','wishes','plans','moods'];
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+async function saveState(fields=SHARED){saveLocal();
+if(fbRef){const o={by:S.me,at:Date.now()};for(const f of fields)o[f]=S[f]===undefined?null:S[f];fbRef.set(o,{merge:true}).catch(()=>toast('Chưa đồng bộ được','Kiểm tra kết nối mạng, dữ liệu vẫn được lưu trên máy.'))}
+if(cloud)try{await db.collection('data/users/'+uid).doc('state').set({p:S.p,periods:S.periods,rem:S.rem,custom:S.custom,wishes:S.wishes,plans:S.plans,moods:S.moods,hearts:S.hearts,at:Date.now()})}catch(e){}}
+async function saveNote(k){saveLocal();
+if(fbRef){const r=fbRef.collection('notes').doc(k),h=S.hearts[k]||{};if(S.notes[k]||h.him||h.her)r.set({text:S.notes[k]||'',by:S.noteBy[k]||S.me,hearts:h,at:Date.now()}).catch(()=>{});else r.delete().catch(()=>{})}
+if(!cloud)return;try{const c=db.collection('data/users/'+uid+'/lists/notes');if(S.notes[k])await c.doc(k).set({text:S.notes[k],at:Date.now()});else await c.doc(k).delete()}catch(e){}}
+let tt;function toast(t,x){const T=$('#toast');T.innerHTML=`<b>${esc(t)}</b>${esc(x||'')}`;T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),5000)}
+function notifyMe(t,x){toast(t,x);const N=window.ChuongThiNative;if(N&&N.notifyNow)try{N.notifyNow(t,x||'')}catch(e){}}
+const herN=()=>S.p?first(S.p.her.name):'em',himN=()=>S.p?first(S.p.him.name):'anh';
+const whoN=w=>w=='her'?herN():himN();
+
+/* ---- Tính toán ---- */
+const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toUpperCase();
+const sumD=n=>String(n).split('').reduce((a,c)=>a+(+c||0),0);
+const red=n=>{while(n>9&&n!=11&&n!=22&&n!=33)n=sumD(n);return n};
+const base=n=>n>9?sumD(n):n;
+const lv=c=>((c.charCodeAt(0)-65)%9)+1;
+function numer(name,dob){const d=parse(dob),L=strip(name).replace(/[^A-Z]/g,''),V=L.replace(/[^AEIOU]/g,''),C=L.replace(/[AEIOU]/g,'');const s=x=>[...x].reduce((a,c)=>a+lv(c),0);const yr=today().getFullYear();
+return{life:red(sumD(pad(d.getDate())+pad(d.getMonth()+1)+d.getFullYear())),bday:red(d.getDate()),expr:red(s(L)),soul:red(s(V)),pers:red(s(C)),py:red(sumD(d.getDate())+sumD(d.getMonth()+1)+sumD(yr))}}
+function avgCycle(){const p=[...S.periods].sort(),ds=[];for(let i=1;i<p.length;i++){const x=diff(parse(p[i-1]),parse(p[i]));if(x>=20&&x<=45)ds.push(x)}const r=ds.slice(-6);return r.length?Math.round(r.reduce((a,b)=>a+b,0)/r.length):(+S.p?.cyc||28)}
+function cyc(d){const p=[...S.periods].sort();let s=null;for(const k of p)if(k<=key(d))s=k;if(!s)return null;const C=avgCycle(),n=diff(parse(s),d),day=(n%C)+1,pl=+S.p?.per||5,ov=C-14;let ph=day<=pl?'kinh':day==ov?'rung':(day>=ov-5&&day<=ov+1)?'demo':day>C-7?'pms':day<ov?'nang':'hoang';return{day,C,ph,pred:n>=C,start:s}}
+function nextPeriod(from){const p=[...S.periods].sort();if(!p.length)return null;const C=avgCycle();let d=parse(p[p.length-1]);while(d<=from)d=addDays(d,C);return d}
+function events(d){const r=[],k=key(d),md=k.slice(5),l=lunar(d);if(SOLAR[md])r.push({n:SOLAR[md],t:'ev'});if(!l.leap&&LUNAR[l.m+'-'+l.d])r.push({n:LUNAR[l.m+'-'+l.d],t:'ev'});const nx=lunar(addDays(d,1));if(nx.d==1&&nx.m==1&&!nx.leap)r.push({n:'Giao thừa',t:'ev'});
+if(S.p){if(S.p.her.dob.slice(5)==md)r.push({n:'Sinh nhật '+S.p.her.name,t:'love',g:'Sinh nhật'});if(S.p.him.dob.slice(5)==md)r.push({n:'Sinh nhật '+S.p.him.name,t:'love',g:'Sinh nhật'});const ls=parse(S.p.love),n=diff(ls,d)+1;if(n>1&&n%100==0)r.push({n:n+' ngày yêu nhau',t:'love'});if(S.p.love.slice(5)==md&&d.getFullYear()>ls.getFullYear())r.push({n:'Kỷ niệm '+(d.getFullYear()-ls.getFullYear())+' năm yêu',t:'love'})}
+for(const c of S.custom||[]){if(k<c.date)continue;if(c.cal=='am'?(!l.leap&&l.d==c.ld&&l.m==c.lm):c.date.slice(5)==md)r.push({n:c.name,t:'my'})}
+for(const p of S.plans||[])if(p.date==k&&!p.done)r.push({n:'Hẹn hò: '+p.text,t:'my'});return r}
+/* ---- Nhắc nhở ---- */
+const LEADS=[[0,'Đúng ngày'],[1,'Trước 1 ngày'],[3,'Trước 3 ngày'],[7,'Trước 1 tuần'],[14,'Trước 2 tuần'],[30,'Trước 1 tháng']];
+const TYPES=[['ev','Ngày lễ'],['love','Sinh nhật & kỷ niệm yêu'],['my','Ngày đặc biệt riêng'],['period','Kỳ kinh dự đoán']];
+const leadTxt=n=>n==0?'hôm nay':n==7?'1 tuần':n==14?'2 tuần':n==30?'1 tháng':n+' ngày';
+function upcomingAll(days){const t=today(),r=[];for(let i=0;i<=days;i++){const d=addDays(t,i);for(const e of events(d))r.push({d,n:e.n,t:e.t,g:e.g})}
+let np=nextPeriod(addDays(t,-1));const C=avgCycle();for(let j=0;j<3&&np;j++){if(diff(t,np)<=days&&S.p)r.push({d:np,n:'Kỳ kinh dự đoán của '+first(S.p.her.name),t:'period'});np=addDays(np,C)}return r}
+const remOn=x=>S.rem.types[x.t]!==false;
+function dueToday(){const t=today();return upcomingAll(31).filter(x=>remOn(x)&&S.rem.leads.includes(diff(t,x.d)))}
+const hsh=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2000000000||1};
+function remText(x){if(x.t=='period')return'Mua sẵn băng vệ sinh, túi chườm, đồ ngọt; nhắc mình nhẹ nhàng hơn mấy ngày tới.';const g=GIFT[x.g||x.n];return g?'Gợi ý: '+g+'.':'Ngày '+fmt(x.d)+' – lên kế hoạch dành thời gian cho nhau.'}
+function schedule(){const N=window.ChuongThiNative;if(!N||!N.schedule)return;const now=Date.now(),[hh,mm]=(S.rem.hour||'08:00').split(':').map(Number),L=[];
+for(const x of upcomingAll(400)){if(!remOn(x))continue;for(const ld of S.rem.leads){const at=new Date(x.d.getFullYear(),x.d.getMonth(),x.d.getDate()-ld,hh,mm).getTime();if(at>now)L.push({id:hsh(key(x.d)+x.n+ld),at,title:ld?`Còn ${leadTxt(ld)}: ${x.n}`:`Hôm nay: ${x.n}`,text:remText(x)})}}
+L.sort((a,b)=>a.at-b.at);try{N.schedule(JSON.stringify(L.slice(0,60)))}catch(e){}}
+const first=n=>n.trim().split(/\s+/).pop();
+
+/* ---- Hiển thị ---- */
+let view=today(),sel=today();
+function renderHero(){if(!S.p){$('#hSheet').textContent=today().getDate();return}const t=today(),ls=parse(S.p.love),n=diff(ls,t)+1;$('#hNames').textContent=first(S.p.him.name)+' ♥ '+first(S.p.her.name);$('#hDays').innerHTML=n.toLocaleString('vi-VN')+'<small>ngày yêu nhau</small>';
+let y=t.getFullYear()-ls.getFullYear(),m=t.getMonth()-ls.getMonth(),dd=t.getDate()-ls.getDate();if(dd<0){m--;dd+=new Date(t.getFullYear(),t.getMonth(),0).getDate()}if(m<0){y--;m+=12}
+$('#hYmd').textContent=`${y} năm ${m} tháng ${dd} ngày · từ ${fmt(ls)} · ${Math.floor(n/7)} tuần`;$('#hSheet').textContent=n>9999?'♥':n;
+const nh=Math.ceil(n/100)*100==n?n+100:Math.ceil(n/100)*100,nhD=addDays(ls,nh-1);let ann=new Date(t.getFullYear(),ls.getMonth(),ls.getDate());if(ann<=t)ann=new Date(t.getFullYear()+1,ls.getMonth(),ls.getDate());
+$('#hMs').innerHTML=[`Mốc ${nh} ngày: ${fmt(nhD)} (còn ${diff(t,nhD)} ngày)`,`Kỷ niệm ${ann.getFullYear()-ls.getFullYear()} năm: còn ${diff(t,ann)} ngày`].map(s=>`<span class="pill">${esc(s)}</span>`).join('')}
+function renderCal(){const y=view.getFullYear(),m=view.getMonth();$('#mTitle').textContent=`Tháng ${m+1}, ${y}`;const f=new Date(y,m,1),off=(f.getDay()+6)%7,st=addDays(f,-off),t=key(today()),sk=key(sel);
+let h=['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="dow">${x}</div>`).join('');
+for(let i=0;i<42;i++){const d=addDays(st,i),k=key(d),l=lunar(d),c=cyc(d),ev=events(d);const cls=['cell'];if(d.getMonth()!=m)cls.push('out');if(k==t)cls.push('today');if(k==sk)cls.push('sel');if(c&&['kinh','demo','rung'].includes(c.ph))cls.push('p-'+c.ph);
+const dots=(ev.some(e=>e.t=='ev')?'<i class="d-ev"></i>':'')+(ev.some(e=>e.t=='love')?'<i class="d-love"></i>':'')+(S.notes[k]?'<i class="d-note"></i>':'');
+h+=`<button class="${cls.join(' ')}" data-k="${k}" aria-label="${fmt(d)}"><span class="s">${d.getDate()}</span><span class="l ${l.d==1?'m1':''}">${l.d==1?l.d+'/'+l.m+(l.leap?'n':''):l.d}</span><span class="dots">${dots}</span></button>`}
+$('#mGrid').innerHTML=h;if(document.activeElement?.id!='note')renderSheet()}
+function renderSheet(){const d=sel,k=key(d),l=lunar(d),c=cyc(d),ev=events(d),hd=gioHD(l.jd);
+const evh=ev.length?`<div><h3>Sự kiện</h3><ul class="evs">${ev.map(e=>`<li>${esc(e.n)}</li>`).join('')}</ul></div>`:'';
+const ch=c?`<div><h3 style="color:${PH[c.ph].c}">${PH[c.ph].n}${c.pred?' (dự đoán)':''}</h3><p style="margin:0;font-size:15px">Ngày ${c.day}/${c.C} của chu kỳ. ${PH[c.ph].d}</p></div>`:'';
+const isStart=S.periods.includes(k);
+$('#sheet').innerHTML=`<div class="top">${WD[d.getDay()]} · Tháng ${d.getMonth()+1}/${d.getFullYear()}</div><p class="num">${d.getDate()}</p><div class="wd">${k==key(today())?'Hôm nay':fmt(d)}</div>
+<div class="lun"><div>Ngày âm<b>${l.d}</b></div><div>Tháng${l.leap?' nhuận':''}<b>${l.m}</b></div><div>Năm<b>${yearCC(l.y)}</b></div></div>
+<div class="body"><div style="font-size:14px;color:var(--mut)">Ngày ${dayCC(l.jd)} · Tháng ${monCC(l.m,l.y)} · Mệnh năm ${napam(l.y)}</div>
+<div><h3>Giờ hoàng đạo</h3><div class="hd">${hd.map(i=>`<span>${CHI[i]} ${chiHour(i)}</span>`).join('')}</div></div>${evh}${ch}
+<div><h3>Nhật ký chung ngày ${fmt(d)}</h3><textarea id="note" placeholder="Hôm nay hai đứa đã làm gì, cảm thấy thế nào...">${esc(S.notes[k]||'')}</textarea>
+<div class="row" style="align-items:center;margin-top:6px"><button id="heartBtn" class="x" aria-pressed="${!!(S.hearts[k]||{})[S.me]}">${(S.hearts[k]||{})[S.me]?'♥ Đã thả tim':'♡ Thả tim'}</button><span class="saved" id="noteSt">${noteInfo(k)}</span></div></div>
+<div class="row"><button id="pTog" class="${isStart?'':'pri'}">${isStart?'Bỏ đánh dấu ngày bắt đầu kỳ':(S.me=='her'?'Em bắt đầu kỳ kinh ngày này':'Cô ấy bắt đầu kỳ kinh ngày này')}</button></div></div>`;
+$('#heartBtn').addEventListener('click',()=>{const h=Object.assign({},S.hearts[k]);h[S.me]=!h[S.me];S.hearts[k]=h;saveNote(k);renderSheet()});
+let tm;$('#note').addEventListener('input',e=>{clearTimeout(tm);$('#noteSt').textContent='Đang lưu…';tm=setTimeout(()=>{const v=e.target.value.trim();if(v){S.notes[k]=v;S.noteBy[k]=S.me}else delete S.notes[k];saveNote(k);$('#noteSt').textContent=v?'Đã lưu':'Đã xóa ghi chú';renderNotes();const cell=document.querySelector(`.cell[data-k="${k}"] .dots`);if(cell){const has=cell.querySelector('.d-note');if(v&&!has)cell.insertAdjacentHTML('beforeend','<i class="d-note"></i>');if(!v&&has)has.remove()}},600)});
+$('#pTog').addEventListener('click',()=>{if(isStart)S.periods=S.periods.filter(x=>x!=k);else S.periods=[...S.periods,k].sort();saveState(['periods']);renderAll()})}
+function noteInfo(k){const h=S.hearts[k]||{},o=S.me=='him'?'her':'him',p=[];if(S.notes[k]&&S.noteBy[k])p.push('Viết bởi '+whoN(S.noteBy[k]));if(h[o])p.push(whoN(o)+' đã thả tim ♥');return p.join(' · ')||(S.notes[k]?'Đã lưu':'Tự động lưu khi gõ')}
+function renderTips(){const L=$('#gList');if(!S.p){L.innerHTML='<li><span class="tag">Bắt đầu</span><div><b>Nhập thông tin hai bạn</b>Bấm "Sửa thông tin hai bạn" ở phần Cài đặt.</div></li>';return}
+const t=today(),r=[],c=cyc(t),z=ZT[zodiac(parse(S.p.her.dob))],her=first(S.p.her.name);
+const md=S.moods[key(t)];if(md&&MOODS[md.m]){const M=MOODS[md.m];r.push(['Tâm trạng',`${her} đang: ${M[0]}`+(md.t?` – "${md.t}"`:''),S.me=='her'?'Anh ấy sẽ thấy tâm trạng này trên máy mình.':M[1]])}
+for(const x of dueToday()){const n=diff(t,x.d);r.push(['Nhắc nhở',n?`Còn ${leadTxt(n)}: ${x.n} (${fmt(x.d)})`:`Hôm nay: ${x.n}`,remText(x)])}
+if(c){const P=PH[c.ph];r.push(['Chu kỳ',P.n+' – ngày '+c.day,P.t.join('. ')+'.']);r.push(['Nên tránh','Điều nên tránh lúc này',P.a])}
+else r.push(['Chu kỳ','Chưa có dữ liệu chu kỳ','Đánh dấu ngày cô ấy bắt đầu kỳ kinh trên lịch để nhận gợi ý theo từng giai đoạn.']);
+const np=nextPeriod(t);if(np){const x=diff(t,np);if(x<=3)r.push(['Sắp đến kỳ',`Còn ${x} ngày nữa đến kỳ (dự đoán ${fmt(np)})`,'Mua sẵn băng vệ sinh, túi chườm, đồ ngọt; giảm lịch hẹn ngoài trời.'])}
+for(let i=0;i<=10;i++){const d=addDays(t,i);for(const e of events(d)){const g=GIFT[e.g||e.n];r.push([i==0?'Hôm nay':'Còn '+i+' ngày',e.n+(i?' – '+fmt(d):''),g?'Gợi ý: '+g+'.':'Nhắn lời chúc và dành thời gian cho nhau.'])}}
+r.push(['Tính cách',`${her} thuộc cung ${zodiac(parse(S.p.her.dob))}`,z.l]);
+const l=lunar(t),eve=gioHD(l.jd).filter(i=>i>=8&&i<=11);if(eve.length)r.push(['Giờ đẹp','Giờ hoàng đạo buổi tối để hẹn hò',eve.map(i=>CHI[i]+' ('+chiHour(i)+')').join(', ')]);
+r.push(['Ý tưởng',IDEAS[(diff(new Date(2020,0,1),t))%IDEAS.length],'Một việc nhỏ hôm nay để cô ấy thấy được quan tâm.']);
+$('#gSub').textContent=`${WD[t.getDay()]}, ${fmt(t)} · âm lịch ${l.d}/${l.m} năm ${yearCC(l.y)}`;
+L.innerHTML=r.map(x=>`<li><span class="tag">${esc(x[0])}</span><div><b>${esc(x[1])}</b>${esc(x[2])}</div></li>`).join('')}
+function renderHer(){if(!S.p){$('#cCycle').innerHTML='<p>Chưa có thông tin.</p>';$('#cPers').innerHTML='';return}const t=today(),h=S.p.her,dob=parse(h.dob),c=cyc(t),C=avgCycle(),pl=+S.p.per||5,ov=C-14,np=nextPeriod(t);$('#cTitle').textContent=h.name;
+let ring='';for(let i=1;i<=C;i++){const ph=i<=pl?'kinh':i==ov?'rung':(i>=ov-5&&i<=ov+1)?'demo':i>C-7?'pms':i<ov?'nang':'hoang';ring+=`<i style="background:${PH[ph].c};opacity:${ph=='nang'||ph=='hoang'?.45:1}" class="${c&&c.day==i?'now':''}" title="Ngày ${i}: ${PH[ph].n}"></i>`}
+$('#cCycle').innerHTML=`<h3>Chu kỳ kinh nguyệt</h3>${c?`<p style="margin:0">Hôm nay là <b>ngày ${c.day}</b> – <b style="color:${PH[c.ph].c}">${PH[c.ph].n}</b></p>`:'<p style="margin:0">Chưa có ngày bắt đầu kỳ nào.</p>'}
+<div class="ring" aria-label="Vòng chu kỳ ${C} ngày">${ring}</div>
+<dl class="kv"><dt>Độ dài chu kỳ</dt><dd>${C} ngày${S.periods.length>1?' (trung bình thực tế)':''}</dd><dt>Số ngày hành kinh</dt><dd>${pl} ngày</dd>${np?`<dt>Kỳ tiếp theo</dt><dd>${fmt(np)} · còn ${diff(t,np)} ngày</dd><dt>Rụng trứng kế</dt><dd>${fmt(addDays(np,-14))}</dd>`:''}</dl>
+<div><h3>Các ngày đã đánh dấu</h3><div class="plist">${S.periods.slice(-8).reverse().map(k=>`<button data-go="${k}">${fmt(parse(k))}</button>`).join('')||'<span class="saved">Chưa có</span>'}</div></div>
+<p class="warn">Dự đoán dựa trên các kỳ đã ghi; càng đánh dấu nhiều tháng càng chính xác. Không dùng thay biện pháp tránh thai hay tư vấn y tế.</p>`;
+const zn=zodiac(dob),z=ZT[zn],ld=lunar(dob),chi=CHI[(ld.y+8)%12],n=numer(h.name,h.dob);
+$('#cPers').innerHTML=`<h3>Tính cách</h3><dl class="kv"><dt>Cung hoàng đạo</dt><dd>${zn}</dd><dt>Tuổi âm</dt><dd>${yearCC(ld.y)} · mệnh ${napam(ld.y)}</dd><dt>Số chủ đạo</dt><dd>${n.life}</dd></dl>
+<div class="mean" style="margin-top:12px"><p><b>${zn}:</b> ${z.t}</p><p><b>Tuổi ${chi}:</b> ${CG[chi]}.</p><p><b>Số ${n.life}:</b> ${NUM[n.life]}</p><p><b>Cách yêu cô ấy:</b> ${z.l}</p><p><b>Quà hợp:</b> ${z.g}.</p><p><b>Nên tránh:</b> ${z.a}.</p></div>`;
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goDate(b.dataset.go)))}
+function renderHim(){if(!S.p){$('#aTuvi').innerHTML='<p>Chưa có thông tin.</p>';$('#aNum').innerHTML='';$('#hop').innerHTML='';return}const m=S.p.him,dob=parse(m.dob),ld=lunar(dob),chiI=(ld.y+8)%12,chi=CHI[chiI],zn=zodiac(dob),n=numer(m.name,m.dob);
+let hh='Chưa nhập giờ sinh';if(m.tob){const H=+m.tob.split(':')[0],hi=INT(((H+1)%24)/2);hh=`Giờ ${CHI[hi]} (${chiHour(hi)})`}
+const yr=today().getFullYear(),ly=lunar(today()).y,cy=(ly+8)%12;let rel='bình hòa';if((cy-chiI+12)%12==6)rel='xung (năm xung tuổi, nên thận trọng)';else if(cy%4==chiI%4)rel='tam hợp (năm thuận lợi)';else if((cy+chiI)%12==1)rel='lục hợp (năm có quý nhân)';else if(cy==chiI)rel='năm tuổi (nên giữ ổn định)';
+$('#aTitle').textContent='Tử vi & thần số học của '+m.name;
+$('#aTuvi').innerHTML=`<h3>Tử vi</h3><dl class="kv"><dt>Ngày sinh dương</dt><dd>${fmt(dob)}</dd><dt>Ngày sinh âm</dt><dd>${ld.d}/${ld.m}${ld.leap?' (nhuận)':''} năm ${yearCC(ld.y)}</dd><dt>Giờ sinh</dt><dd>${hh}</dd><dt>Can chi ngày</dt><dd>${dayCC(ld.jd)}</dd><dt>Mệnh</dt><dd>${napam(ld.y)} (hành ${hanh(ld.y)})</dd><dt>Cung hoàng đạo</dt><dd>${zn}</dd></dl>
+<div class="mean" style="margin-top:12px"><p><b>Tuổi ${chi}:</b> ${CG[chi]}.</p><p><b>${zn}:</b> ${ZT[zn].t}</p><p><b>Năm ${yearCC(ly)} với tuổi ${chi}:</b> ${rel}.</p></div>`;
+$('#aNum').innerHTML=`<h3>Thần số học</h3><div class="nums"><div class="num"><b>${n.life}</b><span>Số chủ đạo</span></div><div class="num"><b>${n.expr}</b><span>Số sứ mệnh (họ tên)</span></div><div class="num"><b>${n.soul}</b><span>Số linh hồn (nguyên âm)</span></div><div class="num"><b>${n.pers}</b><span>Số nhân cách</span></div><div class="num"><b>${n.bday}</b><span>Số ngày sinh</span></div><div class="num"><b>${n.py}</b><span>Năm cá nhân ${yr}</span></div></div>
+<div class="mean"><p><b>Chủ đạo ${n.life}:</b> ${NUM[n.life]}</p><p><b>Sứ mệnh ${n.expr}:</b> ${NUM[n.expr]}</p><p><b>Linh hồn ${n.soul}:</b> ${NUM[n.soul]}</p><p><b>Năm cá nhân ${n.py}:</b> ${PY[base(n.py)]}</p></div>`;
+const h=S.p.her,hl=lunar(parse(h.dob)),hc=(hl.y+8)%12,hn=numer(h.name,h.dob);let cr,cs;if(hc==chiI){cr='Cùng tuổi – hiểu nhau nhưng dễ "cứng đầu" giống nhau';cs=70}else if(hc%4==chiI%4){cr='Tam hợp – rất hợp, cùng chí hướng';cs=90}else if((hc+chiI)%12==1){cr='Lục hợp – hòa thuận, bổ trợ nhau';cs=88}else if((hc-chiI+12)%12==6){cr='Lục xung – dễ va chạm, cần nhường nhịn';cs=50}else{cr='Bình hòa – không xung không hợp';cs=70}
+const SINH={Kim:'Thủy',Thủy:'Mộc',Mộc:'Hỏa',Hỏa:'Thổ',Thổ:'Kim'},KHAC={Kim:'Mộc',Mộc:'Thổ',Thổ:'Thủy',Thủy:'Hỏa',Hỏa:'Kim'};const a=hanh(ld.y),b=hanh(hl.y);let er,es;if(a==b){er=`Cùng hành ${a} – bình hòa`;es=70}else if(SINH[a]==b){er=`${a} sinh ${b} – anh nâng đỡ cô ấy`;es=90}else if(SINH[b]==a){er=`${b} sinh ${a} – cô ấy là hậu phương của anh`;es=90}else if(KHAC[a]==b){er=`${a} khắc ${b} – anh nên mềm mỏng hơn`;es=50}else{er=`${b} khắc ${a} – cô ấy hay lấn lướt, cần cân bằng`;es=55}
+const G=[[1,5,7],[2,4,8],[3,6,9]],ga=G.findIndex(g=>g.includes(base(n.life))),gb=G.findIndex(g=>g.includes(base(hn.life)));const nr=ga==gb?`Số ${n.life} và ${hn.life} cùng nhóm – dễ đồng điệu`:`Số ${n.life} và ${hn.life} khác nhóm – bổ sung cho nhau nếu biết lắng nghe`,ns=ga==gb?88:68;const tot=Math.round((cs+es+ns)/3);
+const bar=(t,v,c)=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span>${t}</span><b>${v}%</b></div><div style="height:10px;background:var(--blush);border-radius:6px;overflow:hidden"><div style="height:100%;width:${v}%;background:var(--red)"></div></div><div class="saved">${c}</div></div>`;
+$('#hop').innerHTML=`<p style="font:800 48px/1 'Playfair Display',serif;color:var(--red);margin:0">${tot}%</p><p class="saved">${esc(first(m.name))} tuổi ${chi} · ${esc(first(h.name))} tuổi ${CHI[hc]}</p>${bar('Con giáp',cs,cr)}${bar('Ngũ hành bản mệnh',es,er)}${bar('Thần số học',ns,nr)}<p class="warn">Điểm số chỉ để tham khảo cho vui — điều làm hai bạn hợp nhau là cách đối xử với nhau mỗi ngày.</p>`}
+function renderUp(){const t=today(),r=[];for(let i=0;i<=400&&r.length<14;i++){const d=addDays(t,i);for(const e of events(d))r.push([d,e.n])}const np=nextPeriod(t);if(np&&S.p)r.push([np,'Kỳ kinh dự đoán của '+first(S.p.her.name)]);r.sort((a,b)=>a[0]-b[0]);
+$('#upList').innerHTML=r.slice(0,14).map(([d,n])=>{const l=lunar(d),x=diff(t,d);return`<li><span class="dt">${pad(d.getDate())}/${pad(d.getMonth()+1)}<small>${l.d}/${l.m} âm</small></span><span>${esc(n)}</span><span class="left">${x?x+' ngày':'Hôm nay'}</span></li>`}).join('');renderNotes()}
+function renderNotes(){const ks=Object.keys(S.notes).sort().reverse().slice(0,10);$('#noteList').innerHTML=ks.length?ks.map(k=>`<li><button data-go="${k}"><b>${fmt(parse(k))}</b> – ${esc(S.notes[k].slice(0,90))}${S.notes[k].length>90?'…':''}</button></li>`).join(''):'<li class="saved">Chưa có ghi chú. Chọn một ngày trên lịch để viết.</li>';$('#noteList').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goDate(b.dataset.go)))}
+function goDate(k){sel=parse(k);view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal();document.getElementById('lich').scrollIntoView({behavior:'smooth'})}
+function renderRem(){const R=S.rem,nat=!!(window.ChuongThiNative&&window.ChuongThiNative.schedule);
+$('#remBox').innerHTML=`<h3>Nhắc nhở trước ngày đặc biệt</h3><p class="saved" style="margin:0 0 10px">${nat?'Thông báo sẽ hiện trên điện thoại vào giờ đã chọn.':'Nhắc nhở hiện ở mục "Hôm nay nên làm gì" mỗi khi bạn mở ứng dụng. Trên app Android, nhắc nhở hiện thành thông báo.'}</p>
+<div class="chips" role="group" aria-label="Nhắc trước">${LEADS.map(([v,t])=>`<label><input type="checkbox" data-lead="${v}" ${R.leads.includes(v)?'checked':''}>${t}</label>`).join('')}</div>
+<h3 style="margin-top:14px">Nhắc cho</h3><div class="chips">${TYPES.map(([v,t])=>`<label><input type="checkbox" data-type="${v}" ${R.types[v]!==false?'checked':''}>${t}</label>`).join('')}</div>
+<label style="margin-top:14px;max-width:220px">Giờ nhắc<input type="time" id="remHour" value="${esc(R.hour||'08:00')}"></label>`;
+$('#cusList').innerHTML=(S.custom||[]).length?S.custom.map(c=>`<li><span><b>${esc(c.name)}</b> · ${c.cal=='am'?`${c.ld}/${c.lm} âm lịch hằng năm`:`${c.date.slice(8)}/${c.date.slice(5,7)} hằng năm`} (từ ${fmt(parse(c.date))})</span><button data-del="${esc(c.id)}" aria-label="Xóa ${esc(c.name)}">Xóa</button></li>`).join(''):'<li class="saved">Chưa có. Ví dụ: ngày gặp nhau lần đầu, ngày tỏ tình, giỗ ông bà cô ấy…</li>'}
+function remChanged(f){if(f)saveState(f);else saveState([]);renderTips();renderCal();renderUp();schedule()}
+/* ---- Tâm trạng ---- */
+const MOODS={vui:['Vui vẻ','Rủ cô ấy đi chơi, cùng chia sẻ niềm vui.'],bt:['Bình thường','Nhắn hỏi han ngày hôm nay của cô ấy.'],met:['Mệt','Đừng đòi hỏi gì, mua món ngon và để cô ấy nghỉ.'],om:['Cần được ôm','Gặp được thì ôm thật lâu, không gặp được thì gọi video.'],yen:['Cần yên tĩnh','Cho cô ấy không gian, nhắn "anh ở đây khi em cần" rồi chờ.'],buon:['Đang buồn','Hỏi nhẹ nhàng, lắng nghe, đừng vội khuyên.'],gian:['Đang giận','Bình tĩnh, nhận lỗi nếu mình sai, đừng cãi tay đôi.'],nho:['Nhớ anh','Gọi điện hoặc qua gặp cô ấy ngay hôm nay.']};
+function renderMood(){const B=$('#moodBox'),k=key(today()),md=S.moods[k],her=herN(),canSet=S.me=='her'||!S.code;
+let h=`<h3>Tâm trạng hôm nay của ${esc(her)}</h3>`;
+if(md&&MOODS[md.m])h+=`<p style="margin:0"><b style="color:var(--red)">${MOODS[md.m][0]}</b>${md.t?' – “'+esc(md.t)+'”':''} <span class="saved">· cập nhật ${new Date(md.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</span></p>${S.me=='him'?`<p style="margin:6px 0 0">${MOODS[md.m][1]}</p>`:''}`;
+else h+=`<p class="saved" style="margin:0">${S.me=='him'&&S.code?esc(her)+' chưa cập nhật tâm trạng hôm nay.':'Chưa chọn tâm trạng hôm nay.'}</p>`;
+if(canSet)h+=`<div class="moods">${Object.entries(MOODS).map(([v,m])=>`<button data-mood="${v}" class="${md&&md.m==v?'on':''}">${m[0]}</button>`).join('')}</div><div class="addrow"><input id="moodTxt" placeholder="Thêm vài chữ (không bắt buộc)" value="${esc(md?.t||'')}" autocomplete="off"><button id="moodSave">Lưu</button></div>`;
+B.innerHTML=h;if(!canSet)return;
+const set=m=>{S.moods=Object.assign({},S.moods,{[k]:{m,t:$('#moodTxt').value.trim().slice(0,120),at:Date.now()}});const ks=Object.keys(S.moods).sort();if(ks.length>120){const o={};for(const x of ks.slice(-120))o[x]=S.moods[x];S.moods=o}saveState(['moods']);renderMood();renderTips()};
+B.querySelectorAll('[data-mood]').forEach(b=>b.addEventListener('click',()=>set(b.dataset.mood)));$('#moodSave').addEventListener('click',()=>{const c=S.moods[k];set(c?c.m:'bt')})}
+/* ---- Điều ước & kế hoạch ---- */
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+function renderLists(){$('#wishT').textContent='Điều ước của '+herN();
+const W=S.wishes||[],P=[...(S.plans||[])].sort((a,b)=>(a.done-b.done)||((a.date||'9')<(b.date||'9')?-1:1));
+$('#wishList').innerHTML=W.length?W.map(w=>`<li class="${w.done?'done':''}"><input type="checkbox" data-wd="${esc(w.id)}" ${w.done?'checked':''} aria-label="Đã thực hiện"><span>${esc(w.text)}${safeUrl(w.link)?`<small><a href="${esc(w.link)}" target="_blank" rel="noopener">${esc(w.link.slice(0,60))}</a></small>`:''}<small>${w.done?'Đã thực hiện':'Thêm bởi '+esc(whoN(w.by))}</small></span><button class="x" data-wx="${esc(w.id)}">Xóa</button></li>`).join(''):'<li class="saved" style="display:block">Chưa có điều ước nào. Em thích gì cứ thêm vào đây nhé.</li>';
+$('#planList').innerHTML=P.length?P.map(p=>`<li class="${p.done?'done':''}"><input type="checkbox" data-pd="${esc(p.id)}" ${p.done?'checked':''} aria-label="Đã đi"><span>${esc(p.text)}<small>${p.date?fmt(parse(p.date)):'Chưa chọn ngày'} · ${p.done?'Đã đi rồi ♥':'Thêm bởi '+esc(whoN(p.by))}</small></span><button class="x" data-px="${esc(p.id)}">Xóa</button></li>`).join(''):'<li class="saved" style="display:block">Chưa có kế hoạch. Thêm nơi muốn đi, việc muốn làm cùng nhau.</li>'}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+$('#wishForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#wishText').value.trim();if(!t)return;S.wishes=[...(S.wishes||[]),{id:nid(),text:t.slice(0,200),link:safeUrl($('#wishLink').value.trim()),done:false,by:S.me,at:Date.now()}];$('#wishText').value='';$('#wishLink').value='';saveState(['wishes']);renderLists()});
+$('#planForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#planText').value.trim();if(!t)return;S.plans=[...(S.plans||[]),{id:nid(),text:t.slice(0,200),date:$('#planDate').value||'',done:false,by:S.me,at:Date.now()}];$('#planText').value='';$('#planDate').value='';saveState(['plans']);renderLists();renderCal();renderUp();schedule()});
+$('#hai-dua').addEventListener('change',e=>{const i=e.target;if(i.dataset.wd){S.wishes=S.wishes.map(w=>w.id==i.dataset.wd?{...w,done:i.checked}:w);saveState(['wishes'])}else if(i.dataset.pd){S.plans=S.plans.map(p=>p.id==i.dataset.pd?{...p,done:i.checked}:p);saveState(['plans']);renderCal();renderUp();schedule()}else return;renderLists()});
+$('#hai-dua').addEventListener('click',e=>{const b=e.target.closest('[data-wx],[data-px]');if(!b)return;if(b.dataset.wx){S.wishes=S.wishes.filter(w=>w.id!=b.dataset.wx);saveState(['wishes'])}else{S.plans=S.plans.filter(p=>p.id!=b.dataset.px);saveState(['plans']);renderCal();renderUp();schedule()}renderLists()});
+/* ---- Nút nhớ ---- */
+function renderPing(){const B=$('#pingBtn');B.textContent=S.me=='her'?'Gửi “Nhớ anh”':'Gửi “Nhớ em”';$('#pingHint').textContent=fbRef?'':'Ghép đôi để gửi sang máy người kia'}
+$('#pingBtn').addEventListener('click',()=>{if(!fbRef){toast('Chưa ghép đôi','Vào Cài đặt → Ghép đôi hai máy để gửi lời nhớ.');return}fbRef.collection('pings').add({from:S.me,at:Date.now()}).then(()=>toast('Đã gửi ♥',S.me=='her'?himN()+' sẽ nhận được ngay.':herN()+' sẽ nhận được ngay.')).catch(()=>toast('Chưa gửi được','Kiểm tra kết nối mạng.'))});
+/* ---- Ghép đôi ---- */
+const FBCFG=()=>window.CHUONGTHI_FIREBASE&&window.CHUONGTHI_FIREBASE.projectId?window.CHUONGTHI_FIREBASE:null;
+const canFB=()=>!!FBCFG()&&!(window.claude&&window.claude.use);
+const fmtCode=c=>c?c.slice(0,5)+'-'+c.slice(5):'';
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(10);crypto.getRandomValues(r);return [...r].map(x=>A[x%A.length]).join('')}
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function renderPair(){const B=$('#pairBox');let h='<h3>Ghép đôi hai máy (Android ↔ iPhone)</h3>';
+if(!canFB()){B.innerHTML=h+`<p class="saved" style="margin:0">Ghép đôi hoạt động trên bản cài đặt: app Android Chương Thi hoặc trang web Chương Thi trên GitHub Pages.</p>`;return}
+if(S.code){h+=`<p style="margin:0 0 8px">Mã ghép đôi: <b style="font:800 26px 'Playfair Display',serif;color:var(--red);letter-spacing:1px">${fmtCode(S.code)}</b></p><p class="saved" style="margin:0 0 10px" id="pairSt">${fbRef?'Đang kết nối…':'Chưa kết nối'}</p>
+<div class="row"><button id="pairCopy">Sao chép mã</button><button id="pairOut">Ngắt ghép đôi trên máy này</button></div><p class="saved">Máy này là: <b>${S.me=='her'?'Em – '+esc(herN()):'Anh – '+esc(himN())}</b>. Giữ mã này riêng tư: ai có mã đều xem được dữ liệu của hai bạn.</p>`}
+else h+=`<p style="margin:0 0 10px">Tạo mã trên máy này rồi gửi cho người yêu nhập vào máy của họ. Sau đó lịch, kỳ kinh, nhật ký, tâm trạng, điều ước và kế hoạch sẽ đồng bộ tức thì.</p>
+<div class="f2"><label>Máy này là<select id="pMe"><option value="him" ${S.me=='him'?'selected':''}>Anh (bạn nam)</option><option value="her" ${S.me=='her'?'selected':''}>Em (bạn nữ)</option></select></label><label>Đã có mã? Nhập vào đây<input id="pCode" placeholder="ABCDE-FGHJK" autocomplete="off" autocapitalize="characters"></label></div>
+<div class="row" style="margin-top:10px"><button class="pri" id="pNew">Tạo mã ghép đôi mới</button><button id="pJoin">Ghép bằng mã đã nhập</button><span class="saved" id="pMsg"></span></div>`;
+if(isIOS&&!standalone)h+=`<p class="warn" style="margin-top:12px">Trên iPhone: bấm nút Chia sẻ của Safari → "Thêm vào MH chính" để dùng Chương Thi như một app.</p>`;
+if(!window.ChuongThiNative&&/Android/.test(navigator.userAgent)&&location.hostname.endsWith('github.io'))h+=`<p style="margin-top:12px"><a href="ChuongThi.apk" style="color:var(--red);font-weight:600">Tải app Android Chương Thi (APK)</a></p>`;
+B.innerHTML=h;
+if(S.code){$('#pairCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(fmtCode(S.code));toast('Đã sao chép mã',fmtCode(S.code))}catch(e){toast('Mã ghép đôi',fmtCode(S.code))}});$('#pairOut').addEventListener('click',unpair)}
+else{$('#pMe').addEventListener('change',e=>{S.me=e.target.value;saveLocal();renderAll()});$('#pNew').addEventListener('click',()=>{if(!S.p){$('#pMsg').textContent='Hãy nhập thông tin hai bạn trước.';return}pairWith(genCode(),true)});$('#pJoin').addEventListener('click',()=>{const c=normCode($('#pCode').value);if(c.length!=10){$('#pMsg').textContent='Mã gồm 10 ký tự, ví dụ ABCDE-FGHJK.';return}S.me=$('#pMe').value;pairWith(c,false,$('#pMsg'))})}}
+let unsubs=[];function stopFB(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];fbRef=null}
+function unpair(){stopFB();S.code=null;saveLocal();renderAll();toast('Đã ngắt ghép đôi','Dữ liệu vẫn còn trên máy này.')}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function fbInit(){if(fb)return fb;const V='10.12.5',U=`https://cdn.jsdelivr.net/npm/firebase@${V}/`;await loadScript(U+'firebase-app-compat.js');await loadScript(U+'firebase-firestore-compat.js');firebase.initializeApp(FBCFG());fb=firebase.firestore();return fb}
+async function pairWith(code,isNew,msgEl){const say=t=>{if(msgEl)msgEl.textContent=t};say('Đang kết nối…');
+try{await fbInit();const ref=fb.collection('couples').doc(code);
+if(isNew){const o={by:S.me,at:Date.now(),created:Date.now()};for(const f of SHARED)o[f]=S[f]===undefined?null:S[f];await ref.set(o)}
+else{const sn=await ref.get();if(!sn.exists){say('Không tìm thấy mã này. Kiểm tra lại nhé.');return false}}
+S.code=code;saveLocal();startSync(isNew);$('#ov').classList.remove('on');toast(isNew?'Đã tạo mã ghép đôi':'Ghép đôi thành công ♥',isNew?'Gửi mã '+fmtCode(code)+' cho người yêu.':'Dữ liệu hai máy đã được nối.');return true}catch(e){say('Không kết nối được, kiểm tra mạng rồi thử lại.');return false}}
+async function startSync(uploadNotes){if(!S.code||!canFB())return;try{await fbInit()}catch(e){toast('Chưa tải được Firebase','Kiểm tra kết nối mạng.');return}stopFB();fbRef=fb.collection('couples').doc(S.code);const ref=fbRef;
+if(uploadNotes)for(const k in S.notes)saveNote(k);
+let first1=true;
+unsubs.push(ref.onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;const v=sn.data();const st=$('#pairSt');if(st)st.textContent='Đã kết nối · đồng bộ tức thì';if(!v)return;
+const oldP=new Set(S.periods),oldMood=JSON.stringify(S.moods[key(today())]||null),other=v.by&&v.by!=S.me;
+for(const f of SHARED)if(v[f]!==undefined&&v[f]!==null)S[f]=v[f];
+if(!first1&&other){const np=(S.periods||[]).filter(x=>!oldP.has(x));if(np.length)notifyMe(herN()+' bắt đầu kỳ kinh','Ngày '+fmt(parse(np[np.length-1]))+'. Chuẩn bị túi chườm, đồ ấm và nhẹ nhàng hơn nhé.');
+const nm=S.moods[key(today())];if(nm&&JSON.stringify(nm)!=oldMood&&MOODS[nm.m])notifyMe(herN()+' đang: '+MOODS[nm.m][0],(nm.t?'“'+nm.t+'” · ':'')+MOODS[nm.m][1])}
+first1=false;saveLocal();renderAll()},()=>{const st=$('#pairSt');if(st)st.textContent='Mất kết nối, đang thử lại…'}));
+let first2=true;
+unsubs.push(ref.collection('notes').onSnapshot(qs=>{let changed=false;for(const ch of qs.docChanges()){const id=ch.doc.id;if(ch.type=='removed'){delete S.notes[id];delete S.hearts[id];changed=true;continue}const d=ch.doc.data();if(d.text)S.notes[id]=d.text;else delete S.notes[id];S.hearts[id]=d.hearts||{};if(d.by)S.noteBy[id]=d.by;changed=true;
+if(!first2&&!ch.doc.metadata.hasPendingWrites&&d.by&&d.by!=S.me&&d.text)notifyMe(whoN(d.by)+' vừa viết nhật ký','Ngày '+fmt(parse(id))+': '+d.text.slice(0,80))}
+first2=false;if(changed){saveLocal();renderNotes();renderCal()}}));
+unsubs.push(ref.collection('pings').orderBy('at','desc').limit(1).onSnapshot(qs=>{const d=qs.docs[0]&&qs.docs[0].data();if(!d)return;if(d.from!=S.me&&d.at>(S.lastPing||0)){const fresh=Date.now()-d.at<36e5*24;S.lastPing=d.at;saveLocal();if(fresh)notifyMe(d.from=='him'?himN()+' nhớ '+herN()+' ♥':herN()+' nhớ '+himN()+' ♥','Gửi lúc '+new Date(d.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' '+new Date(d.at).toLocaleDateString('vi-VN'))}}));
+renderPair();renderPing()}
+$('#joinForm').addEventListener('submit',async e=>{e.preventDefault();const c=normCode($('#jCode').value);if(c.length!=10){$('#jMsg').textContent='Mã gồm 10 ký tự.';return}S.me=$('#jMe').value;saveLocal();await pairWith(c,false,$('#jMsg'))});
+function renderAll(){renderHero();renderMood();renderTips();renderCal();renderLists();renderHer();renderHim();renderUp();renderRem();renderPair();renderPing();schedule()}
+$('#remBox').addEventListener('change',e=>{const i=e.target;if(i.dataset.lead!=null){const v=+i.dataset.lead;S.rem.leads=S.rem.leads.filter(x=>x!=v);if(i.checked)S.rem.leads.push(v);S.rem.leads.sort((a,b)=>a-b)}else if(i.dataset.type){S.rem.types[i.dataset.type]=i.checked}else if(i.id=='remHour'&&i.value){S.rem.hour=i.value}else return;remChanged()});
+$('#cusForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#cusName').value.trim(),date=$('#cusDate').value,cal=$('#cusCal').value;if(!name||!date)return;const l=lunar(parse(date));S.custom=[...(S.custom||[]),{id:Date.now().toString(36),name,date,cal,ld:l.d,lm:l.m}];$('#cusName').value='';renderRem();remChanged(['custom'])});
+$('#cusList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.custom=S.custom.filter(c=>c.id!=b.dataset.del);renderRem();remChanged(['custom'])});
+
+/* ---- Sự kiện ---- */
+$('#mGrid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;sel=parse(b.dataset.k);if(sel.getMonth()!=view.getMonth())view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal()});
+$('#mPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);renderCal()});
+$('#mNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);renderCal()});
+$('#mToday').addEventListener('click',()=>{sel=today();view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal()});
+const ids=['HerName','HerDob','HerTob','HimName','HimDob','HimTob','Love','Last','Cyc','Per'];
+function openForm(){const p=S.p;if(p){$('#fHerName').value=p.her.name;$('#fHerDob').value=p.her.dob;$('#fHerTob').value=p.her.tob||'';$('#fHimName').value=p.him.name;$('#fHimDob').value=p.him.dob;$('#fHimTob').value=p.him.tob||'';$('#fLove').value=p.love;$('#fCyc').value=p.cyc;$('#fPer').value=p.per;$('#fLast').value=S.periods[S.periods.length-1]||''}$('#joinForm').style.display=canFB()&&!S.code&&!S.p?'grid':'none';$('#ov').classList.add('on');$('#fHerName').focus()}
+$('#btnEdit').addEventListener('click',openForm);$('#fCancel').addEventListener('click',()=>$('#ov').classList.remove('on'));
+$('#fm').addEventListener('submit',e=>{e.preventDefault();S.p={her:{name:$('#fHerName').value.trim(),dob:$('#fHerDob').value,tob:$('#fHerTob').value},him:{name:$('#fHimName').value.trim(),dob:$('#fHimDob').value,tob:$('#fHimTob').value},love:$('#fLove').value,cyc:Math.min(45,Math.max(20,+$('#fCyc').value||28)),per:Math.min(10,Math.max(2,+$('#fPer').value||5))};const la=$('#fLast').value;if(la&&!S.periods.includes(la)){S.periods.push(la);S.periods.sort()}saveState();$('#ov').classList.remove('on');renderAll()});
+$('#btnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('#btnCopy').textContent='Đã sao chép ✓'}catch(e){$('#impBox').style.display='grid';$('#impText').value=JSON.stringify(S);$('#impText').select();$('#btnCopy').textContent='Hãy tự sao chép ô bên dưới'}});
+$('#btnImp').addEventListener('click',()=>{$('#impBox').style.display='grid';$('#impText').value='';$('#impText').focus()});
+$('#impGo').addEventListener('click',async()=>{try{const o=JSON.parse($('#impText').value);if(!o.p)throw 0;S=Object.assign(S,{p:o.p,periods:o.periods||[],notes:o.notes||{},rem:o.rem||S.rem,custom:o.custom||[],wishes:o.wishes||[],plans:o.plans||[],moods:o.moods||{},hearts:o.hearts||{},noteBy:o.noteBy||{}});await saveState();for(const k in S.notes)saveNote(k);$('#impBox').style.display='none';renderAll()}catch(e){$('#impGo').textContent='Nội dung không hợp lệ – thử lại'}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#ov').classList.remove('on')});
+
+renderAll();if(!S.p)openForm();
+if(S.code&&canFB())startSync(false);
+try{if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude&&!window.ChuongThiNative)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---- Đồng bộ đám mây (riêng tư) ---- */
+(async()=>{try{if(!window.claude||!claude.use){$('#stStatus').textContent='Dữ liệu lưu trong trình duyệt này. Hãy sao lưu định kỳ.';return}
+const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u){$('#stStatus').textContent='Dữ liệu lưu trong trình duyệt này. Hãy sao lưu định kỳ.';return}
+db=d;uid=await u.id();const tmo=setTimeout(()=>{$('#stStatus').textContent='Chưa kết nối được kho lưu trữ, đang dùng dữ liệu trên máy.'},10000);
+const snap=await db.collection('data/users/'+uid).doc('state').get();const ns=await db.collection('data/users/'+uid+'/lists/notes').get();clearTimeout(tmo);cloud=true;
+if(snap.exists){const v=JSON.parse(JSON.stringify(snap.data()));S.p=v.p||S.p;S.periods=v.periods||[];if(v.rem)S.rem=v.rem;if(v.custom)S.custom=v.custom;for(const f of ['wishes','plans','moods','hearts'])if(v[f])S[f]=v[f];const N={};for(const x of ns.docs)N[x.id]=x.data().text;for(const k in S.notes)if(!(k in N))saveNote(k);S.notes=Object.assign({},S.notes,N);saveLocal();renderAll()}
+else if(!snap.metadata?.fromCache&&S.p){await saveState();for(const k in S.notes)saveNote(k)}
+$('#stStatus').textContent='Dữ liệu được lưu riêng tư theo tài khoản của bạn, mở trên máy nào cũng thấy.'}catch(e){$('#stStatus').textContent='Dữ liệu lưu trong trình duyệt này. Hãy sao lưu định kỳ.'}})();
+}
+</script>
+</body>
+</html>
