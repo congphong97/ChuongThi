@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Mỗi cặp đôi là một tài liệu có id là mã ghép đôi 10 ký tự.
+    // Không cho phép liệt kê các cặp đôi: phải biết đúng mã mới đọc/ghi được.
+    match /couples/{code} {
+      allow get, create, update: if code.size() == 10;
+      match /{sub=**} {
+        allow read, write: if code.size() == 10;
+      }
+    }
+  }
+}
