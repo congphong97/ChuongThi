@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'vn.chuongthi.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'vn.chuongthi.app'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName '1.' + (System.getenv('VERSION_CODE') ?: '0')
+    }
+
+    // Khóa ký cố định để các bản cập nhật cài đè được lên bản cũ.
+    def ks = file('../keystore/chuongthi.jks')
+    signingConfigs {
+        stable {
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('KEYSTORE_PASSWORD') ?: 'chuongthi'
+                keyAlias 'chuongthi'
+                keyPassword System.getenv('KEYSTORE_PASSWORD') ?: 'chuongthi'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks.exists() ? signingConfigs.stable : signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            // Dùng chung bản web trong thư mục web/ của repo.
+            assets.srcDirs = ['../web']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
