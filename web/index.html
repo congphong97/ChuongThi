@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chương Thi</title>
 <meta name="claude:search" content="Ứng dụng lịch tình yêu cho cặp đôi: đếm ngày yêu nhau, lịch âm dương kèm can chi và giờ hoàng đạo, theo dõi và dự đoán chu kỳ kinh nguyệt của bạn gái, ngày lễ sắp tới. Có gợi ý nên làm gì mỗi ngày theo giai đoạn chu kỳ và cung hoàng đạo, ghi chú từng ngày, xem tử vi và thần số học. Giao diện như tờ lịch bloc đỏ trắng.">
 <meta name="theme-color" content="#8E0F25">
@@ -38,8 +38,58 @@ input,select,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* Chế độ ứng dụng trên điện thoại: thanh tab dưới, mỗi tab một màn hình */
+html.app{-webkit-tap-highlight-color:transparent}
+html.app body{padding-bottom:calc(72px + env(safe-area-inset-bottom));overscroll-behavior-y:none}
+html.app button,html.app .cell,html.app .tabbar,html.app .appbar{-webkit-user-select:none;user-select:none}
+html.app nav.scroll,html.app .names{display:none}
+html.app [data-tab]{display:none}
+html.app [data-tab].on{display:block;animation:tabin .22s ease}
+@keyframes tabin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.appbar,.tabbar{display:none}
+html.app .appbar{display:flex;position:sticky;top:0;z-index:15;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--redbg);color:#fff;box-shadow:0 4px 14px rgba(90,7,22,.18)}
+html.app .appbar svg{width:26px;height:26px;flex:none}
+html.app .appbar b{font:800 21px/1.2 "Playfair Display",serif;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.app .appbar small{font-size:13px;opacity:.9;white-space:nowrap}
+html.app .band{padding:16px}
+html.app h2{font-size:24px}
+html.app .sub{font-size:14px;margin-bottom:12px}
+html.app .card{border-radius:16px;padding:16px}
+html.app .grid2{gap:12px}
+html.app .hero{padding:16px 16px 20px}
+html.app .hero .wrap{grid-template-columns:minmax(0,1fr) 92px;gap:10px}
+html.app .heart{max-width:92px;order:0;justify-self:end}
+html.app .big{font-size:76px;letter-spacing:-1px;margin:0}
+html.app .big small{display:block;margin:2px 0 0;font-size:15px}
+html.app .ymd{font-size:14px}
+html.app .ms{gap:6px;margin-top:12px}
+html.app .pill{font-size:13px;padding:5px 10px}
+html.app .ping{min-height:44px}
+html.app .tips li{padding:12px 14px;border-radius:14px}
+html.app .cal{grid-template-columns:1fr;gap:12px}
+html.app .calhead h3{font-size:22px}
+html.app .cell{min-height:50px;padding:4px;border-radius:9px}
+html.app #sheet{scroll-margin-top:72px}
+html.app .sheet .num{font-size:88px}
+html.app .up li{grid-template-columns:70px minmax(0,1fr) auto;padding:10px 12px}
+html.app .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+.toast:not(.on){visibility:hidden;transition:transform .35s,visibility 0s .35s}
+html.app #lich .wrap>h2,html.app #cai-dat .wrap>h2{display:none}
+html.app .calhead{flex-wrap:nowrap}
+html.app .calhead button{min-height:40px;padding:0 12px;white-space:nowrap}
+html.app .calhead h3{white-space:nowrap}
+html.app .ov{padding:0;place-items:stretch}
+html.app .ov .card{max-width:none;max-height:none;min-height:100%;border-radius:0;border:0;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+html.app .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--paper);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+.tabbar button{border:0;background:none;min-height:54px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);border-radius:12px}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--red)}
+.tabbar button.on svg{fill:var(--blush)}
+</style>
 </head>
 <body>
+<div class="appbar" id="appbar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 20s-7-4.3-8.8-8.6C2 8.4 3.9 5 7.2 5c1.9 0 3.4 1 4.8 2.7C13.4 6 14.9 5 16.8 5c3.3 0 5.2 3.4 4 6.4C19 15.7 12 20 12 20z"/></svg><b id="appT">Chương Thi</b><small id="appS"></small></div>
 
 <style>
 .hero{background:var(--redbg);color:#fff;position:relative;overflow:hidden}
@@ -64,7 +114,7 @@ nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border-r
 nav a:hover{background:var(--blush)}
 @media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
 </style>
-<header class="hero band">
+<header class="hero band" data-tab="home">
   <div class="wrap">
     <div>
       <p class="names" id="hNames">Hai bạn</p>
@@ -94,7 +144,7 @@ nav a:hover{background:var(--blush)}
 .tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blush);color:var(--plum);white-space:nowrap}
 .tips b{display:block}
 </style>
-<section class="band" id="goi-y"><div class="wrap">
+<section class="band" id="goi-y" data-tab="home"><div class="wrap">
   <h2>Hôm nay nên làm gì</h2>
   <p class="sub" id="gSub">Gợi ý tổng hợp từ chu kỳ, tính cách và ngày lễ sắp tới của cô ấy.</p>
   <div class="card" id="moodBox" style="margin-bottom:16px"></div>
@@ -132,7 +182,7 @@ nav a:hover{background:var(--blush)}
 textarea{min-height:110px;resize:vertical}
 .saved{font-size:13px;color:var(--mut)}
 </style>
-<section class="band" id="lich"><div class="wrap">
+<section class="band" id="lich" data-tab="cal"><div class="wrap">
   <h2>Lịch âm dương</h2>
   <p class="sub">Chạm vào một ngày để xem âm lịch, can chi, giờ hoàng đạo, giai đoạn chu kỳ và viết ghi chú.</p>
   <div class="cal">
@@ -154,7 +204,7 @@ textarea{min-height:110px;resize:vertical}
 .addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .x{min-height:40px;padding:0 12px;font-size:14px}
 </style>
-<section class="band" id="hai-dua"><div class="wrap">
+<section class="band" id="hai-dua" data-tab="us"><div class="wrap">
   <h2>Điều ước & kế hoạch hẹn hò</h2>
   <p class="sub">Hai bạn cùng thêm, cùng đánh dấu. Khi đã ghép đôi, mọi thay đổi hiện ngay trên máy người kia.</p>
   <div class="grid2">
@@ -171,7 +221,7 @@ textarea{min-height:110px;resize:vertical}
 .warn{font-size:13px;color:var(--mut);border-left:3px solid var(--red);padding-left:10px}
 .plist{display:flex;flex-wrap:wrap;gap:6px}.plist button{min-height:36px;font-size:14px;padding:0 10px}
 </style>
-<section class="band" id="co-ay"><div class="wrap">
+<section class="band" id="co-ay" data-tab="her"><div class="wrap">
   <h2 id="cTitle">Cô ấy</h2>
   <p class="sub">Chu kỳ, tính cách theo cung hoàng đạo, con giáp và thần số học — để hiểu và chiều cô ấy đúng lúc.</p>
   <div class="grid2">
@@ -187,13 +237,13 @@ textarea{min-height:110px;resize:vertical}
 .num b{display:block;font:800 40px/1 "Playfair Display",serif;color:var(--red)}.num span{font-size:14px;color:var(--mut)}
 .mean{display:grid;gap:10px}.mean p{margin:0}
 </style>
-<section class="band" id="anh-ay"><div class="wrap">
+<section class="band" id="anh-ay" data-tab="her"><div class="wrap">
   <h2 id="aTitle">Tử vi & thần số học của anh ấy</h2>
   <p class="sub">Tính từ ngày, giờ sinh dương lịch và họ tên. Mang tính tham khảo, vui là chính.</p>
   <div class="grid2"><div class="card" id="aTuvi"></div><div class="card" id="aNum"></div></div>
 </div></section>
 
-<section class="band" id="hop-nhau"><div class="wrap">
+<section class="band" id="hop-nhau" data-tab="her"><div class="wrap">
   <h2>Hai bạn hợp nhau đến đâu</h2>
   <p class="sub">Xét con giáp (tam hợp, lục hợp, lục xung), ngũ hành bản mệnh và số chủ đạo.</p>
   <div class="card" id="hop"></div>
@@ -207,7 +257,7 @@ textarea{min-height:110px;resize:vertical}
 .up .left{font-size:14px;color:var(--red);font-weight:600;white-space:nowrap}
 .notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}.notes button{width:100%;text-align:left;height:auto;padding:10px 14px}
 </style>
-<section class="band" id="sap-toi"><div class="wrap">
+<section class="band" id="sap-toi" data-tab="us"><div class="wrap">
   <h2>Sắp tới</h2>
   <p class="sub">Ngày lễ dương lịch và âm lịch, sinh nhật, mốc yêu nhau và kỳ kinh dự đoán.</p>
   <div class="grid2"><ul class="up" id="upList"></ul><div class="card"><h3>Ghi chú gần đây</h3><ul class="notes" id="noteList"></ul></div></div>
@@ -223,7 +273,7 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0}l
 .cus{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}.cus li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:8px}
 .ov.on{display:grid}.ov .card{max-width:720px;width:100%;max-height:calc(100vh - 32px);overflow:auto}
 </style>
-<section class="band" id="cai-dat"><div class="wrap">
+<section class="band" id="cai-dat" data-tab="set"><div class="wrap">
   <h2>Cài đặt & sao lưu</h2>
   <p class="sub" id="stStatus">Dữ liệu được lưu riêng cho bạn.</p>
   <div class="card" id="pairBox" style="margin-bottom:20px"></div>
@@ -262,6 +312,13 @@ fieldset{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0}l
     <div class="row"><button class="pri" type="submit">Lưu và bắt đầu</button><button type="button" id="fCancel">Để sau</button></div>
   </form>
 </div></div>
+<nav class="tabbar" id="tabbar" aria-label="Chuyển mục">
+<button data-go-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-8.8-8.6C2 8.4 3.9 5 7.2 5c1.9 0 3.4 1 4.8 2.7C13.4 6 14.9 5 16.8 5c3.3 0 5.2 3.4 4 6.4C19 15.7 12 20 12 20z"/></svg>Hôm nay</button>
+<button data-go-tab="cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Lịch</button>
+<button data-go-tab="us"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>Hai đứa</button>
+<button data-go-tab="her"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Tử vi</button>
+<button data-go-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Cài đặt</button>
+</nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -446,7 +503,7 @@ $('#hop').innerHTML=`<p style="font:800 48px/1 'Playfair Display',serif;color:va
 function renderUp(){const t=today(),r=[];for(let i=0;i<=400&&r.length<14;i++){const d=addDays(t,i);for(const e of events(d))r.push([d,e.n])}const np=nextPeriod(t);if(np&&S.p)r.push([np,'Kỳ kinh dự đoán của '+first(S.p.her.name)]);r.sort((a,b)=>a[0]-b[0]);
 $('#upList').innerHTML=r.slice(0,14).map(([d,n])=>{const l=lunar(d),x=diff(t,d);return`<li><span class="dt">${pad(d.getDate())}/${pad(d.getMonth()+1)}<small>${l.d}/${l.m} âm</small></span><span>${esc(n)}</span><span class="left">${x?x+' ngày':'Hôm nay'}</span></li>`}).join('');renderNotes()}
 function renderNotes(){const ks=Object.keys(S.notes).sort().reverse().slice(0,10);$('#noteList').innerHTML=ks.length?ks.map(k=>`<li><button data-go="${k}"><b>${fmt(parse(k))}</b> – ${esc(S.notes[k].slice(0,90))}${S.notes[k].length>90?'…':''}</button></li>`).join(''):'<li class="saved">Chưa có ghi chú. Chọn một ngày trên lịch để viết.</li>';$('#noteList').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goDate(b.dataset.go)))}
-function goDate(k){sel=parse(k);view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal();document.getElementById('lich').scrollIntoView({behavior:'smooth'})}
+function goDate(k){sel=parse(k);view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal();if(isApp())showTab('cal',true);document.getElementById('lich').scrollIntoView({behavior:'smooth'})}
 function renderRem(){const R=S.rem,nat=!!(window.ChuongThiNative&&window.ChuongThiNative.schedule);
 $('#remBox').innerHTML=`<h3>Nhắc nhở trước ngày đặc biệt</h3><p class="saved" style="margin:0 0 10px">${nat?'Thông báo sẽ hiện trên điện thoại vào giờ đã chọn.':'Nhắc nhở hiện ở mục "Hôm nay nên làm gì" mỗi khi bạn mở ứng dụng. Trên app Android, nhắc nhở hiện thành thông báo.'}</p>
 <div class="chips" role="group" aria-label="Nhắc trước">${LEADS.map(([v,t])=>`<label><input type="checkbox" data-lead="${v}" ${R.leads.includes(v)?'checked':''}>${t}</label>`).join('')}</div>
@@ -527,13 +584,13 @@ first2=false;if(changed){saveLocal();renderNotes();renderCal()}}));
 unsubs.push(ref.collection('pings').orderBy('at','desc').limit(1).onSnapshot(qs=>{const d=qs.docs[0]&&qs.docs[0].data();if(!d)return;if(d.from!=S.me&&d.at>(S.lastPing||0)){const fresh=Date.now()-d.at<36e5*24;S.lastPing=d.at;saveLocal();if(fresh)notifyMe(d.from=='him'?himN()+' nhớ '+herN()+' ♥':herN()+' nhớ '+himN()+' ♥','Gửi lúc '+new Date(d.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' '+new Date(d.at).toLocaleDateString('vi-VN'))}}));
 renderPair();renderPing()}
 $('#joinForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#jCode').value.trim();if(!v){$('#jMsg').textContent='Nhập mã ghép đôi.';return}S.me=$('#jMe').value;saveLocal();await joinWith(v,$('#jMsg'))});
-function renderAll(){renderHero();renderMood();renderTips();renderCal();renderLists();renderHer();renderHim();renderUp();renderRem();renderPair();renderPing();schedule()}
+function renderAll(){renderHero();renderMood();renderTips();renderCal();renderLists();renderHer();renderHim();renderUp();renderRem();renderPair();renderPing();schedule();if(isApp())showTab(curTab,true)}
 $('#remBox').addEventListener('change',e=>{const i=e.target;if(i.dataset.lead!=null){const v=+i.dataset.lead;S.rem.leads=S.rem.leads.filter(x=>x!=v);if(i.checked)S.rem.leads.push(v);S.rem.leads.sort((a,b)=>a-b)}else if(i.dataset.type){S.rem.types[i.dataset.type]=i.checked}else if(i.id=='remHour'&&i.value){S.rem.hour=i.value}else return;remChanged()});
 $('#cusForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#cusName').value.trim(),date=$('#cusDate').value,cal=$('#cusCal').value;if(!name||!date)return;const l=lunar(parse(date));S.custom=[...(S.custom||[]),{id:Date.now().toString(36),name,date,cal,ld:l.d,lm:l.m}];$('#cusName').value='';renderRem();remChanged(['custom'])});
 $('#cusList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.custom=S.custom.filter(c=>c.id!=b.dataset.del);renderRem();remChanged(['custom'])});
 
 /* ---- Sự kiện ---- */
-$('#mGrid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;sel=parse(b.dataset.k);if(sel.getMonth()!=view.getMonth())view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal()});
+$('#mGrid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;sel=parse(b.dataset.k);if(sel.getMonth()!=view.getMonth())view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal();if(isApp())$('#sheet').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#mPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);renderCal()});
 $('#mNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);renderCal()});
 $('#mToday').addEventListener('click',()=>{sel=today();view=new Date(sel.getFullYear(),sel.getMonth(),1);renderCal()});
@@ -546,6 +603,19 @@ $('#btnImp').addEventListener('click',()=>{$('#impBox').style.display='grid';$('
 $('#impGo').addEventListener('click',async()=>{try{const o=JSON.parse($('#impText').value);if(!o.p)throw 0;S=Object.assign(S,{p:o.p,periods:o.periods||[],notes:o.notes||{},rem:o.rem||S.rem,custom:o.custom||[],wishes:o.wishes||[],plans:o.plans||[],moods:o.moods||{},hearts:o.hearts||{},noteBy:o.noteBy||{}});await saveState();for(const k in S.notes)saveNote(k);$('#impBox').style.display='none';renderAll()}catch(e){$('#impGo').textContent='Nội dung không hợp lệ – thử lại'}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#ov').classList.remove('on')});
 
+/* ---- Chế độ ứng dụng trên điện thoại ---- */
+const TABS={home:['Chương Thi',''],cal:['Lịch âm dương',''],us:['Hai đứa',''],her:['Tử vi & tính cách',''],set:['Cài đặt','']};
+const appMQ=matchMedia('(max-width:760px)');let curTab='home';try{curTab=localStorage.getItem('ct.tab')||'home'}catch(e){}
+const isApp=()=>document.documentElement.classList.contains('app');
+function showTab(t,silent){if(!TABS[t])t='home';curTab=t;try{localStorage.setItem('ct.tab',t)}catch(e){}
+document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab==t));
+document.querySelectorAll('[data-go-tab]').forEach(b=>{const a=b.dataset.goTab==t;b.classList.toggle('on',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+$('#appT').textContent=t=='home'&&S.p?first(S.p.him.name)+' ♥ '+first(S.p.her.name):TABS[t][0];
+$('#appS').textContent=t=='cal'?fmt(today()):'';if(!silent)window.scrollTo(0,0)}
+function applyApp(){const on=appMQ.matches||!!standalone||!!window.ChuongThiNative;document.documentElement.classList.toggle('app',on);if(on)showTab(curTab,true)}
+$('#tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-go-tab]');if(b)showTab(b.dataset.goTab)});
+if(appMQ.addEventListener)appMQ.addEventListener('change',applyApp);else if(appMQ.addListener)appMQ.addListener(applyApp);
+applyApp();
 renderAll();if(!S.p)openForm();
 if(S.code&&canFB())startSync(false);
 try{if('serviceWorker' in navigator&&location.protocol=='https:'&&!window.claude&&!window.ChuongThiNative)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
